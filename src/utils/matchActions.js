@@ -20,11 +20,13 @@ const ACTION_TEMPLATES = {
     key: "create",
     label: "Create Match",
     variant: "ghost",
+    onlineOnly: true,
   },
   find: {
     key: "find",
     label: "Find Match",
     variant: "primary",
+    onlineOnly: true,
   },
   share: {
     key: "share",
@@ -69,7 +71,8 @@ export function getMatchActionState({
   };
 }
 
-export function getMatchActions(state, handlers = {}, shareState = {}) {
+export function getMatchActions(state, handlers = {}, options = {}) {
+  const { copied = false, online = true } = options;
   const actionKeys = [
     ...(state.hasMoves ? ["new"] : []),
     ...(state.canResetScore ? ["reset"] : []),
@@ -79,13 +82,16 @@ export function getMatchActions(state, handlers = {}, shareState = {}) {
   return actionKeys.map((key) => {
     const template = ACTION_TEMPLATES[key];
     const label =
-      key === "share" && shareState.copied ? template.copiedLabel : template.label;
+      key === "share" && copied ? template.copiedLabel : template.label;
+    const disabled = Boolean(template.onlineOnly && !online);
 
     return {
       key,
       label,
       variant: template.variant,
-      onClick: handlers[ACTION_HANDLERS[key]],
+      disabled,
+      hint: disabled ? "Needs a signal" : undefined,
+      onClick: disabled ? undefined : handlers[ACTION_HANDLERS[key]],
     };
   });
 }

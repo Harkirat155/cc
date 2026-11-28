@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import useOnline from "../hooks/useOnline";
 import useShare from "../hooks/useShare";
 import useWindowSize from "../hooks/useWindowSize";
 import {
@@ -28,7 +29,7 @@ const ActionButton = React.forwardRef(function ActionButton(
       ref={ref}
       type="button"
       className={cx(
-        "inline-flex h-11 shrink-0 items-center justify-center rounded-full px-6 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:px-8",
+        "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-6 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:px-8",
         buttonStyles[variant],
         className
       )}
@@ -49,6 +50,7 @@ const MatchActionBar = ({
   onFindMatch,
   onLeaveRoom,
 }) => {
+  const online = useOnline();
   const { copied, share } = useShare({ roomId, gameId });
   const { width } = useWindowSize();
   const isCompact = width > 0 && width < COMPACT_ACTION_BAR_WIDTH;
@@ -72,7 +74,7 @@ const MatchActionBar = ({
           onResetScores,
           onShare: share,
         },
-        { copied }
+        { copied, online }
       ),
     [
       actionState,
@@ -82,6 +84,7 @@ const MatchActionBar = ({
       onLeaveRoom,
       onNewGame,
       onResetScores,
+      online,
       share,
     ]
   );
@@ -121,9 +124,21 @@ const MatchActionBar = ({
   }, [isOverflowOpen]);
 
   const runAction = (action) => {
+    if (action.disabled) return;
     setIsOverflowOpen(false);
     action.onClick?.();
   };
+
+  const renderActionContent = (action) => (
+    <>
+      <span>{action.label}</span>
+      {action.hint && (
+        <span className="text-[11px] font-normal leading-tight opacity-75">
+          {action.hint}
+        </span>
+      )}
+    </>
+  );
 
   if (actions.length === 0) return null;
 
@@ -139,10 +154,12 @@ const MatchActionBar = ({
           <ActionButton
             key={action.key}
             variant={action.variant}
+            disabled={action.disabled}
+            className={action.hint ? "flex-col py-1.5 leading-tight" : ""}
             onClick={() => runAction(action)}
             aria-label={action.label}
           >
-            {action.label}
+            {renderActionContent(action)}
           </ActionButton>
         ))}
         {overflowActions.length > 0 && (
@@ -170,11 +187,15 @@ const MatchActionBar = ({
                   key={action.key}
                   role="menuitem"
                   variant={action.variant}
-                  className="h-10 w-full justify-center px-4 text-xs sm:h-10"
+                  disabled={action.disabled}
+                  className={cx(
+                    "min-h-11 w-full justify-center px-4 text-xs sm:min-h-11",
+                    action.hint && "flex-col py-1.5 leading-tight"
+                  )}
                   onClick={() => runAction(action)}
                   aria-label={action.label}
                 >
-                  {action.label}
+                  {renderActionContent(action)}
                 </ActionButton>
               ))}
             </div>
