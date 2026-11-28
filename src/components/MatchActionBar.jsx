@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import useOnline from "../hooks/useOnline";
 import useShare from "../hooks/useShare";
 import useWindowSize from "../hooks/useWindowSize";
 import {
@@ -19,17 +20,35 @@ const buttonStyles = {
     "border border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-300",
 };
 
+const disabledHintButtonStyles = {
+  primary:
+    "bg-foreground/70 text-background shadow-[0_0_20px_rgba(0,0,0,0.05)] dark:shadow-[0_0_20px_rgba(255,255,255,0.1)]",
+  ghost:
+    "border border-foreground/[0.05] bg-foreground/[0.015] text-foreground",
+  danger:
+    "border border-rose-500/10 bg-rose-500/[0.05] text-rose-600 dark:text-rose-300",
+};
+
+const hintTextStyles = {
+  primary: "text-background",
+  ghost: "text-foreground",
+  danger: "text-foreground",
+};
+
 const ActionButton = React.forwardRef(function ActionButton(
-  { variant = "ghost", className = "", ...props },
+  { variant = "ghost", hasHint = false, className = "", ...props },
   ref
 ) {
+  const isDisabledWithHint = Boolean(props.disabled && hasHint);
   return (
     <button
       ref={ref}
       type="button"
       className={cx(
-        "inline-flex h-11 shrink-0 items-center justify-center rounded-full px-6 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:px-8",
-        buttonStyles[variant],
+        "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-6 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:cursor-not-allowed sm:min-h-12 sm:px-8",
+        isDisabledWithHint
+          ? disabledHintButtonStyles[variant]
+          : cx("disabled:opacity-50", buttonStyles[variant]),
         className
       )}
       {...props}
@@ -49,6 +68,8 @@ const MatchActionBar = ({
   onFindMatch,
   onLeaveRoom,
 }) => {
+  const online = useOnline();
+  const baseId = useId();
   const { copied, share } = useShare({ roomId, gameId });
   const { width } = useWindowSize();
   const isCompact = width > 0 && width < COMPACT_ACTION_BAR_WIDTH;
@@ -72,7 +93,7 @@ const MatchActionBar = ({
           onResetScores,
           onShare: share,
         },
-        { copied }
+        { copied, online }
       ),
     [
       actionState,
@@ -82,6 +103,7 @@ const MatchActionBar = ({
       onLeaveRoom,
       onNewGame,
       onResetScores,
+      online,
       share,
     ]
   );
@@ -121,9 +143,35 @@ const MatchActionBar = ({
   }, [isOverflowOpen]);
 
   const runAction = (action) => {
+    if (action.disabled) return;
     setIsOverflowOpen(false);
     action.onClick?.();
   };
+
+  const hintIdFor = (key) => `${baseId}-${key}-hint`;
+  const overflowOfflineHint = overflowActions.find(
+    (action) => action.disabled && action.hint
+  )?.hint;
+  const moreHintId = `${baseId}-more-hint`;
+
+  const renderActionContent = (action) => (
+    <>
+      <span className={action.disabled && action.hint ? "opacity-50" : undefined}>
+        {action.label}
+      </span>
+      {action.hint && (
+        <span
+          id={hintIdFor(action.key)}
+          className={cx(
+            "text-[11px] font-normal leading-tight",
+            hintTextStyles[action.variant]
+          )}
+        >
+          {action.hint}
+        </span>
+      )}
+    </>
+  );
 
   if (actions.length === 0) return null;
 
@@ -139,23 +187,35 @@ const MatchActionBar = ({
           <ActionButton
             key={action.key}
             variant={action.variant}
+            hasHint={Boolean(action.hint)}
+            disabled={action.disabled}
+            className={action.hint ? "flex-col py-1.5 leading-tight" : ""}
             onClick={() => runAction(action)}
             aria-label={action.label}
+            aria-describedby={action.hint ? hintIdFor(action.key) : undefined}
           >
-            {action.label}
+            {renderActionContent(action)}
           </ActionButton>
         ))}
         {overflowActions.length > 0 && (
-          <ActionButton
-            ref={moreButtonRef}
-            variant="ghost"
-            aria-expanded={isOverflowOpen}
-            aria-haspopup="menu"
-            aria-label="More match actions"
-            onClick={() => setIsOverflowOpen((open) => !open)}
-          >
-            More
-          </ActionButton>
+          <>
+            <ActionButton
+              ref={moreButtonRef}
+              variant="ghost"
+              aria-expanded={isOverflowOpen}
+              aria-haspopup="menu"
+              aria-label="More match actions"
+              aria-describedby={overflowOfflineHint ? moreHintId : undefined}
+              onClick={() => setIsOverflowOpen((open) => !open)}
+            >
+              More
+            </ActionButton>
+            {overflowOfflineHint && (
+              <span id={moreHintId} className="sr-only">
+                {overflowOfflineHint}
+              </span>
+            )}
+          </>
         )}
         {overflowActions.length > 0 && isOverflowOpen && (
           <div
@@ -170,11 +230,19 @@ const MatchActionBar = ({
                   key={action.key}
                   role="menuitem"
                   variant={action.variant}
-                  className="h-10 w-full justify-center px-4 text-xs sm:h-10"
+                  hasHint={Boolean(action.hint)}
+                  disabled={action.disabled}
+                  className={cx(
+                    "min-h-11 w-full justify-center px-4 text-xs sm:min-h-11",
+                    action.hint && "flex-col py-1.5 leading-tight"
+                  )}
                   onClick={() => runAction(action)}
                   aria-label={action.label}
+                  aria-describedby={
+                    action.hint ? hintIdFor(action.key) : undefined
+                  }
                 >
-                  {action.label}
+                  {renderActionContent(action)}
                 </ActionButton>
               ))}
             </div>
