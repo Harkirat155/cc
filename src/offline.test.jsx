@@ -101,8 +101,21 @@ describe("offline surfaces", () => {
   it("the home door that makes an online room says it needs a signal", () => {
     setOnLine(false);
     render(<MemoryRouter><HomeDoors onComputer={() => {}} onFriend={() => {}} /></MemoryRouter>);
+    const friendBtn = screen.getByRole("button", { name: /Play a friend/ });
     expect(screen.getByText("Needs a signal")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Play a friend/ }).disabled).toBe(true);
+    expect(friendBtn.disabled).toBe(true);
+    expect(friendBtn).toHaveAccessibleDescription("Needs a signal");
+    expect(friendBtn).not.toHaveClass("disabled:opacity-50");
+    expect(screen.getByText("Play a friend")).toHaveClass("opacity-50");
+    expect(screen.getByText("Needs a signal")).toHaveClass("text-foreground");
+    expect(screen.getByText("Needs a signal")).not.toHaveClass("text-foreground/60");
     expect(screen.getByText("Easy to hard")).toBeTruthy();
+
+    setOnLine(true);
+    act(() => { window.dispatchEvent(new window.Event("online")); });
+    expect(friendBtn.disabled).toBe(false);
+    expect(friendBtn).toHaveAccessibleDescription("");
+    expect(screen.getByText("Play a friend")).not.toHaveClass("opacity-50");
+    expect(screen.getByText("Send a link")).toHaveClass("text-foreground/60");
   });
 });
