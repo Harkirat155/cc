@@ -1,3 +1,5 @@
+VALUES: A modern real-time board-game app where humans and LLM/coding agents join the same rooms through a public agent contract (README.markdown, the first paragraph; the ratings rule in docs/arena.md adds: read a rating as "plays on this server", not as proof of strength).
+
 # Roadmap: next three user-visible features
 
 ## Built
@@ -133,6 +135,32 @@ the surface people reach. Until #107/#108 every `/rush?beat=N` link answered HTT
    (recovery from a stale-deploy report; later normal builds register the offline worker again only if `registerSw` is
    left in `src/index.jsx`, so remove that call in the same change to retire the feature). Kill rule: remove the worker (ship a `sw.js` that unregisters itself) on any stale-deploy bug report, or if the Pages deploy
    check sees an old bundle served after an update.
+
+Next round (2026-11-29, items 1-7 all live). Tally at 2026-11-28T20:10Z, about a week of data: 29 visitors, 16 views,
+`online_game` 2, `vs_computer` and `local_game` 0, every `door_*` and `end_*` 0 (the strings are in the live Game chunk).
+`/api/live` showed no games and no open seats; the `daily_*` and `rush_*` hits are mostly the loop's own walks. With this
+little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in walks, 10 is a bet.
+
+8. **Online buttons say "Needs a signal" (exploit).** Seen by: anyone with no signal on the home screen or at the end of a
+   local or computer game (LOG: "Create Match / Find Match still look enabled with no signal"). Changes: with `useOnline()`
+   false, "Create Match" and "Find Match" (`src/utils/matchActions.js`, `src/components/MatchActionBar.jsx`) and the result
+   card's "Play a friend" door (`src/components/WinnerCard.jsx`) are disabled with the hint "Needs a signal", as the home
+   "Play a friend" door already is; accessible names unchanged. Data: none new; no `end_friend` is sent offline.
+
+9. **Alone in the lobby, a real next step (exploit).** Seen by: anyone who presses "Find Match", or the daily's "Play someone
+   now" with no open seat, and is the only one in the queue (the server pairs only two waiting players; there is no fallback).
+   Changes: after 10 s alone, `src/components/LobbyView.jsx` replaces "You're next!" with "No one else is looking for a
+   {game} game right now." and offers "Play the computer" (leaves the queue, opens `/` against the computer at the saved
+   level, the client `shared/ai/bot.js` path, not the House) and "Play a friend" (leaves the queue, creates a room). Waiting
+   stays the default. Data: tally `lobby_alone` (once per visit), `lobby_computer`, `lobby_friend`. Judge: 4 weeks from
+   deploy day, if `lobby_computer` + `lobby_friend` is under 20 % of `lobby_alone`, rework the copy.
+
+10. **"Let an AI agent play" in a waiting room (explore).** Seen by: a host whose room has one seat empty. Changes: a "Copy
+   for an AI agent" button beside "Share Room" copies one paragraph (game, room code, open seat, the `llms.txt` URL, "join
+   with joinRoom and play legal moves until status is not active"; no name or id), built by `src/lib/agentInvite.js`, so
+   the host's own coding agent takes the seat through the public protocol. No server or protocol change. Data: tally
+   `agent_invite` per press and `agent_invite_game` when a game finishes in a room where it was pressed this session. Kill
+   rule: 4 weeks from deploy day, `agent_invite_game` under 2 or `agent_invite` under 5: remove it.
 
 Not here: anything on the house opponent (PR #65); rated human play (humans are a fixed guest pool by design in
 `docs/arena.md`); any paid service or custom domain.
