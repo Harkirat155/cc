@@ -185,10 +185,6 @@ describe("show the solution", () => {
     expect(p).toBeTruthy();
   });
 
-  const stepToEnd = () => {
-    fireEvent.click(screen.getByRole("button", { name: "Show the solution" }));
-    while (!screen.getByRole("button", { name: "Next move" }).disabled) fireEvent.click(screen.getByRole("button", { name: "Next move" }));
-  };
   // Cells ringed as winning, read from the rendered discs (row-major index), per column button top to bottom.
   const ringed = () => COLS.flatMap((c) => {
     const btn = screen.getByRole("button", { name: new RegExp(`^Column ${c + 1}:`) });
@@ -698,9 +694,9 @@ describe("remind me tomorrow", () => {
   beforeEach(() => {
     beacon.mockClear();
     Object.assign(navigator, { sendBeacon: beacon });
-    URL.createObjectURL = jest.fn(() => "blob:ics");
-    URL.revokeObjectURL = jest.fn();
-    jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    globalThis.URL.createObjectURL = jest.fn(() => "blob:ics");
+    globalThis.URL.revokeObjectURL = jest.fn();
+    jest.spyOn(globalThis.HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -712,7 +708,7 @@ describe("remind me tomorrow", () => {
     fireEvent.click(remind());
     const hits = () => beacon.mock.calls.map(([u]) => u).filter((u) => u.includes("e=daily_remind"));
     expect(hits()).toHaveLength(1);
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(1);
     fireEvent.click(remind());
     expect(hits()).toHaveLength(2);
   });

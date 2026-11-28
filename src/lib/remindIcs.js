@@ -29,10 +29,10 @@ export function remindIcs(now = new Date()) {
 }
 
 export function downloadRemind() {
-  const url = URL.createObjectURL(new Blob([remindIcs()], { type: "text/calendar" }));
+  const url = globalThis.URL.createObjectURL(new globalThis.Blob([remindIcs()], { type: "text/calendar" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = "crisscross-daily.ics";
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari drops the download if the URL is revoked at once
+  setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000); // Safari drops the download if the URL is revoked at once
 }
