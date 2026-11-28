@@ -7,7 +7,7 @@ import { getGamePalette } from "./games/palette";
 import { tally } from "../lib/tally";
 
 const DOOR =
-  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70";
 
 function resolveWinnerSlot(winner, winnerSlot, playerInfo) {
   if (Number.isInteger(winnerSlot)) return winnerSlot;
@@ -85,9 +85,15 @@ const WinnerCard = ({
             onFriend();
           }}
         >
-          <span className="underline underline-offset-4">Play a friend</span>
+          <span
+            className={`underline underline-offset-4${
+              online ? "" : " opacity-50"
+            }`}
+          >
+            Play a friend
+          </span>
           {!online && (
-            <span id={friendHintId} className="text-xs font-normal opacity-75">
+            <span id={friendHintId} className="text-xs font-normal text-foreground">
               Needs a signal
             </span>
           )}
