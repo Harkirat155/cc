@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import useOnline from "../hooks/useOnline";
 import useShare from "../hooks/useShare";
 import useWindowSize from "../hooks/useWindowSize";
@@ -51,6 +51,7 @@ const MatchActionBar = ({
   onLeaveRoom,
 }) => {
   const online = useOnline();
+  const baseId = useId();
   const { copied, share } = useShare({ roomId, gameId });
   const { width } = useWindowSize();
   const isCompact = width > 0 && width < COMPACT_ACTION_BAR_WIDTH;
@@ -129,11 +130,20 @@ const MatchActionBar = ({
     action.onClick?.();
   };
 
+  const hintIdFor = (key) => `${baseId}-${key}-hint`;
+  const overflowOfflineHint = overflowActions.find(
+    (action) => action.disabled && action.hint
+  )?.hint;
+  const moreHintId = `${baseId}-more-hint`;
+
   const renderActionContent = (action) => (
     <>
       <span>{action.label}</span>
       {action.hint && (
-        <span className="text-[11px] font-normal leading-tight opacity-75">
+        <span
+          id={hintIdFor(action.key)}
+          className="text-[11px] font-normal leading-tight opacity-75"
+        >
           {action.hint}
         </span>
       )}
@@ -158,21 +168,30 @@ const MatchActionBar = ({
             className={action.hint ? "flex-col py-1.5 leading-tight" : ""}
             onClick={() => runAction(action)}
             aria-label={action.label}
+            aria-describedby={action.hint ? hintIdFor(action.key) : undefined}
           >
             {renderActionContent(action)}
           </ActionButton>
         ))}
         {overflowActions.length > 0 && (
-          <ActionButton
-            ref={moreButtonRef}
-            variant="ghost"
-            aria-expanded={isOverflowOpen}
-            aria-haspopup="menu"
-            aria-label="More match actions"
-            onClick={() => setIsOverflowOpen((open) => !open)}
-          >
-            More
-          </ActionButton>
+          <>
+            <ActionButton
+              ref={moreButtonRef}
+              variant="ghost"
+              aria-expanded={isOverflowOpen}
+              aria-haspopup="menu"
+              aria-label="More match actions"
+              aria-describedby={overflowOfflineHint ? moreHintId : undefined}
+              onClick={() => setIsOverflowOpen((open) => !open)}
+            >
+              More
+            </ActionButton>
+            {overflowOfflineHint && (
+              <span id={moreHintId} className="sr-only">
+                {overflowOfflineHint}
+              </span>
+            )}
+          </>
         )}
         {overflowActions.length > 0 && isOverflowOpen && (
           <div
@@ -194,6 +213,9 @@ const MatchActionBar = ({
                   )}
                   onClick={() => runAction(action)}
                   aria-label={action.label}
+                  aria-describedby={
+                    action.hint ? hintIdFor(action.key) : undefined
+                  }
                 >
                   {renderActionContent(action)}
                 </ActionButton>

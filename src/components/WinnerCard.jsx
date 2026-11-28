@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { Link } from "react-router-dom";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw.js";
 import useOnline from "../hooks/useOnline";
@@ -7,7 +7,7 @@ import { getGamePalette } from "./games/palette";
 import { tally } from "../lib/tally";
 
 const DOOR =
-  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-foreground/70 underline underline-offset-4 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 disabled:cursor-not-allowed disabled:opacity-50";
 
 function resolveWinnerSlot(winner, winnerSlot, playerInfo) {
   if (Number.isInteger(winnerSlot)) return winnerSlot;
@@ -27,6 +27,7 @@ const WinnerCard = ({
   disabled = false,
 }) => {
   const online = useOnline();
+  const friendHintId = useId();
   const prefersReducedMotion = useReducedMotion();
   const isVisible = Boolean(winner);
   const isDraw = winner === "draw" || winnerSlot === "draw";
@@ -68,7 +69,7 @@ const WinnerCard = ({
     </output>
     {/* In flow under the board; the card above is anchored to this row so it still overlaps the board edge. */}
     <div className="mt-8 flex min-h-11 items-center justify-center gap-x-2 sm:mt-10">
-      <Link to="/daily" className={DOOR} onClick={() => tally("cc", "end_daily")}>
+      <Link to="/daily" className={`${DOOR} underline underline-offset-4`} onClick={() => tally("cc", "end_daily")}>
         Try today&apos;s puzzle
       </Link>
       {onFriend && !isMultiplayer && (
@@ -76,6 +77,7 @@ const WinnerCard = ({
           type="button"
           disabled={!online}
           aria-label="Play a friend"
+          aria-describedby={!online ? friendHintId : undefined}
           className={`${DOOR}${online ? "" : " flex-col leading-tight"}`}
           onClick={() => {
             if (!online) return;
@@ -85,7 +87,7 @@ const WinnerCard = ({
         >
           <span className="underline underline-offset-4">Play a friend</span>
           {!online && (
-            <span className="text-xs font-normal no-underline opacity-75">
+            <span id={friendHintId} className="text-xs font-normal opacity-75">
               Needs a signal
             </span>
           )}

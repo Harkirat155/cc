@@ -64,7 +64,13 @@ it("disables Play a friend with Needs a signal offline and restores it online", 
   const friendBtn = screen.getByRole("button", { name: /Play a friend/ });
   expect(friendBtn.disabled).toBe(true);
   expect(friendBtn.textContent).toContain("Needs a signal");
+  expect(friendBtn).toHaveAccessibleDescription("Needs a signal");
+  expect(friendBtn).not.toHaveClass("underline");
+  expect(screen.getByText("Play a friend")).toHaveClass("underline");
+  expect(screen.getByText("Needs a signal")).not.toHaveClass("underline");
+  expect(screen.getByRole("link", { name: /Try today.s puzzle/ })).toHaveClass("underline");
   expect(screen.getByRole("button", { name: "Start new game" }).disabled).toBe(false);
+  expect(screen.getByRole("button", { name: "Start new game" })).toHaveAccessibleDescription("");
 
   fireEvent.click(friendBtn);
   expect(onFriend).not.toHaveBeenCalled();
@@ -75,6 +81,7 @@ it("disables Play a friend with Needs a signal offline and restores it online", 
     window.dispatchEvent(new window.Event("online"));
   });
   expect(friendBtn.disabled).toBe(false);
+  expect(friendBtn).toHaveAccessibleDescription("");
   expect(screen.queryByText("Needs a signal")).toBeNull();
 
   fireEvent.click(friendBtn);

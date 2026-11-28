@@ -113,7 +113,10 @@ describe("MatchActionBar", () => {
     expect(findBtn).toBeDisabled();
     expect(createBtn).toHaveTextContent("Needs a signal");
     expect(findBtn).toHaveTextContent("Needs a signal");
+    expect(createBtn).toHaveAccessibleDescription("Needs a signal");
+    expect(findBtn).toHaveAccessibleDescription("Needs a signal");
     expect(screen.getByRole("button", { name: "New Game" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "New Game" })).toHaveAccessibleDescription("");
     expect(screen.getByRole("button", { name: "Reset Scores" })).toBeEnabled();
 
     fireEvent.click(createBtn);
@@ -127,6 +130,8 @@ describe("MatchActionBar", () => {
     });
     expect(createBtn).toBeEnabled();
     expect(findBtn).toBeEnabled();
+    expect(createBtn).toHaveAccessibleDescription("");
+    expect(findBtn).toHaveAccessibleDescription("");
     expect(screen.queryByText("Needs a signal")).not.toBeInTheDocument();
 
     fireEvent.click(createBtn);
@@ -149,14 +154,19 @@ describe("MatchActionBar", () => {
     const onFindMatch = jest.fn();
     renderActionBar({ hasMoves: true, canResetScore: true, onCreateMatch, onFindMatch });
 
-    fireEvent.click(screen.getByRole("button", { name: /more match actions/i }));
+    const moreBtn = screen.getByRole("button", { name: /more match actions/i });
+    expect(moreBtn).toHaveAccessibleDescription("Needs a signal");
+    fireEvent.click(moreBtn);
     const createItem = screen.getByRole("menuitem", { name: "Create Match" });
     const findItem = screen.getByRole("menuitem", { name: "Find Match" });
     expect(createItem).toBeDisabled();
     expect(findItem).toBeDisabled();
     expect(createItem).toHaveTextContent("Needs a signal");
     expect(findItem).toHaveTextContent("Needs a signal");
+    expect(createItem).toHaveAccessibleDescription("Needs a signal");
+    expect(findItem).toHaveAccessibleDescription("Needs a signal");
     expect(screen.getByRole("menuitem", { name: "Reset Scores" })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: "Reset Scores" })).toHaveAccessibleDescription("");
 
     fireEvent.click(createItem);
     fireEvent.click(findItem);
@@ -169,6 +179,25 @@ describe("MatchActionBar", () => {
     });
     expect(createItem).toBeEnabled();
     expect(findItem).toBeEnabled();
+    expect(moreBtn).toHaveAccessibleDescription("");
+    expect(createItem).toHaveAccessibleDescription("");
+    expect(findItem).toHaveAccessibleDescription("");
+    expect(screen.queryByText("Needs a signal")).not.toBeInTheDocument();
+  });
+
+  test("omits offline description on More when all overflow items are enabled", () => {
+    setViewportWidth(375);
+    setOnLine(false);
+    renderActionBar({
+      hasMoves: true,
+      canResetScore: true,
+      isMultiplayer: true,
+      roomId: "ABC12",
+    });
+
+    expect(
+      screen.getByRole("button", { name: /more match actions/i })
+    ).toHaveAccessibleDescription("");
     expect(screen.queryByText("Needs a signal")).not.toBeInTheDocument();
   });
 });
