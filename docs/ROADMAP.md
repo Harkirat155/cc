@@ -141,7 +141,7 @@ Next round (2026-11-29, items 1-7 all live). Tally at 2026-11-28T20:10Z, about a
 `/api/live` showed no games and no open seats; the `daily_*` and `rush_*` hits are mostly the loop's own walks. With this
 little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in walks, 10 is a bet.
 
-8. **Online buttons say "Needs a signal" (exploit).** Seen by: anyone with no signal on the home screen or at the end of a
+8. **Online buttons say "Needs a signal" (live 2026-11-29, PR #116, 52378e0; exploit).** Seen by: anyone with no signal on the home screen or at the end of a
    local or computer game (LOG: "Create Match / Find Match still look enabled with no signal"). Changes: with `useOnline()`
    false, "Create Match" and "Find Match" (`src/utils/matchActions.js`, `src/components/MatchActionBar.jsx`) and the result
    card's "Play a friend" door (`src/components/WinnerCard.jsx`) are disabled with the hint "Needs a signal", as the home
