@@ -5,6 +5,7 @@ import useOnline from "../hooks/useOnline";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { getGamePalette } from "./games/palette";
 import { tally } from "../lib/tally";
+import { LEVELS } from "@shared/ai/bot.js";
 
 const DOOR =
   "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-foreground/70 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70";
@@ -23,6 +24,8 @@ const WinnerCard = ({
   onReset,
   onRequestNewGame,
   onFriend,
+  opponent,
+  onLevel,
   isMultiplayer = false,
   disabled = false,
 }) => {
@@ -37,6 +40,13 @@ const WinnerCard = ({
   const playerLabel = playerInfo?.[slot]?.label || winner || accent.label;
   const action = isMultiplayer ? onRequestNewGame || onReset : onReset;
   const actionLabel = isMultiplayer ? "Request rematch" : "Start new game";
+  const humanWon = slot === opponent?.humanSlot;
+  const levelIndex =
+    !isMultiplayer && !isDraw && opponent?.mode === "computer" && onLevel
+      ? LEVELS.indexOf(opponent.level)
+      : -1;
+  const nextLevel =
+    levelIndex >= 0 ? LEVELS[levelIndex + (humanWon ? 1 : -1)] : null;
 
   if (!isVisible) return null;
 
@@ -68,7 +78,7 @@ const WinnerCard = ({
       </span>
     </output>
     {/* In flow under the board; the card above is anchored to this row so it still overlaps the board edge. */}
-    <div className="mt-8 flex min-h-11 items-center justify-center gap-x-2 sm:mt-10">
+    <div className="mt-8 flex min-h-11 flex-wrap items-center justify-center gap-x-2 sm:mt-10">
       <Link to="/daily" className={`${DOOR} underline underline-offset-4`} onClick={() => tally("cc", "end_daily")}>
         Try today&apos;s puzzle
       </Link>
@@ -97,6 +107,18 @@ const WinnerCard = ({
               Needs a signal
             </span>
           )}
+        </button>
+      )}
+      {nextLevel && (
+        <button
+          type="button"
+          className={`${DOOR} underline underline-offset-4`}
+          onClick={() => {
+            tally("cc", humanWon ? "end_harder" : "end_easier");
+            onLevel(nextLevel);
+          }}
+        >
+          Try {nextLevel[0].toUpperCase() + nextLevel.slice(1)}
         </button>
       )}
     </div>

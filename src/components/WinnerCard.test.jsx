@@ -99,3 +99,90 @@ it("disables Play a friend with Needs a signal offline and restores it online", 
   expect(onFriend).toHaveBeenCalledTimes(1);
   expect(beacons()).toEqual(["end_friend"]);
 });
+
+const noLevelDoor = () => screen.queryByRole("button", { name: /^Try (Easy|Medium|Hard)$/ });
+
+it("offers the next level after beating the computer", () => {
+  const onLevel = jest.fn();
+  const { unmount } = show({
+    opponent: { mode: "computer", level: "easy", humanSlot: 0 },
+    onLevel,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try Medium" }));
+  expect(onLevel).toHaveBeenCalledWith("medium");
+  expect(beacons()).toEqual(["end_harder"]);
+  unmount();
+
+  window.navigator.sendBeacon.mockClear();
+  const onLevel2 = jest.fn();
+  show({
+    winner: "O",
+    winnerSlot: 1,
+    opponent: { mode: "computer", level: "medium", humanSlot: 1 },
+    onLevel: onLevel2,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try Hard" }));
+  expect(onLevel2).toHaveBeenCalledWith("hard");
+  expect(beacons()).toEqual(["end_harder"]);
+});
+
+it("offers an easier level after losing to the computer", () => {
+  const onLevel = jest.fn();
+  const { unmount } = show({
+    winner: "O",
+    winnerSlot: 1,
+    opponent: { mode: "computer", level: "medium", humanSlot: 0 },
+    onLevel,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try Easy" }));
+  expect(onLevel).toHaveBeenCalledWith("easy");
+  expect(beacons()).toEqual(["end_easier"]);
+  unmount();
+
+  window.navigator.sendBeacon.mockClear();
+  const onLevel2 = jest.fn();
+  show({
+    winner: "X",
+    winnerSlot: 0,
+    opponent: { mode: "computer", level: "hard", humanSlot: 1 },
+    onLevel: onLevel2,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try Medium" }));
+  expect(onLevel2).toHaveBeenCalledWith("medium");
+  expect(beacons()).toEqual(["end_easier"]);
+});
+
+it("offers no level door on a draw, at the end of the range, or for two humans", () => {
+  const cases = [
+    { winner: "draw", winnerSlot: "draw", opponent: { mode: "computer", level: "medium", humanSlot: 0 } },
+    { winner: "O", winnerSlot: "1", playerInfo: [{ label: "X" }, { label: "O" }], opponent: { mode: "computer", level: "hard", humanSlot: 1 } },
+    { winner: "O", winnerSlot: 1, opponent: { mode: "computer", level: "easy", humanSlot: 0 } },
+    { winner: "X", winnerSlot: 0, opponent: { mode: "human", level: "medium", humanSlot: 0 } },
+    { winner: "X", winnerSlot: 0, isMultiplayer: true, opponent: { mode: "computer", level: "easy", humanSlot: 0 } },
+  ];
+  for (const props of cases) {
+    const { unmount } = show({ ...props, onLevel: jest.fn() });
+    expect(noLevelDoor()).toBeNull();
+    unmount();
+  }
+});
+
+it("level door works offline", () => {
+  setOnLine(false);
+  const onLevel = jest.fn();
+  show({
+    onFriend: jest.fn(),
+    opponent: { mode: "computer", level: "easy", humanSlot: 0 },
+    onLevel,
+  });
+  const friendBtn = screen.getByRole("button", { name: /Play a friend/ });
+  expect(friendBtn.disabled).toBe(true);
+  expect(friendBtn.textContent).toContain("Needs a signal");
+
+  const levelBtn = screen.getByRole("button", { name: "Try Medium" });
+  expect(levelBtn.disabled).toBe(false);
+  fireEvent.click(levelBtn);
+  expect(onLevel).toHaveBeenCalledTimes(1);
+  expect(onLevel).toHaveBeenCalledWith("medium");
+  expect(beacons()).toEqual(["end_harder"]);
+});

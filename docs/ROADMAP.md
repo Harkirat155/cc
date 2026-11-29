@@ -155,7 +155,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
    card's "Play a friend" door (`src/components/WinnerCard.jsx`) are disabled with the hint "Needs a signal", as the home
    "Play a friend" door already is; accessible names unchanged. Data: none new; no `end_friend` is sent offline.
 
-9. **Alone in the lobby, a real next step (exploit).** Seen by: anyone who presses "Find Match", or the daily's "Play someone
+9. **Alone in the lobby, a real next step (built, PR #121; exploit).** Seen by: anyone who presses "Find Match", or the daily's "Play someone
    now" with no open seat, and is the only one in the queue (the server pairs only two waiting players; there is no fallback).
    Changes: after 10 s alone, `src/components/LobbyView.jsx` replaces "You're next!" with "No one else is looking for a
    {game} game right now." and offers "Play the computer" (leaves the queue, opens `/` against the computer at the saved
@@ -163,7 +163,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
    stays the default. Data: tally `lobby_alone` (once per visit), `lobby_computer`, `lobby_friend`. Judge: 4 weeks from
    deploy day, if `lobby_computer` + `lobby_friend` is under 20 % of `lobby_alone`, rework the copy.
 
-10. **"Let an AI agent play" in a waiting room (explore).** Seen by: a host whose room has one seat empty. Changes: a "Copy
+10. **"Let an AI agent play" in a waiting room (built, PR #120; explore).** Seen by: a host whose room has one seat empty. Changes: a "Copy
    for an AI agent" button beside "Share Room" copies one paragraph (game, room code, open seat, the `llms.txt` URL, "join
    with joinRoom and play legal moves until status is not active"; no name or id), built by `src/lib/agentInvite.js`, so
    the host's own coding agent takes the seat through the public protocol. No server or protocol change. Data: tally
@@ -173,6 +173,15 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
 12. **Tell loop traffic from people (unbuilt).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
     or `localStorage` opt-out that QA/loop walks set so `tally` counts only people. Data: judge by `visitor` per day and
     `lobby_alone` vs `lobby_computer`.
+
+13. **After a computer game, one tap to the next level (built; exploit).** Seen by: anyone at the end of a game against the
+    computer (`src/components/WinnerCard.jsx`, `src/Game.jsx`), when not at the end of the range. Changes: beside "Try today's
+    puzzle" and "Play a friend", offer "Try Medium" or "Try Hard" after a win (not on Hard) and "Try Easy" or "Try Medium"
+    after a loss (not on Easy); pressing saves the level in `cc.opponent` and starts a new game. Nothing on draws or two-human
+    games; works offline. Data: tally `cc` `end_harder`, `end_easier`. Kill rule: by 2026-12-27 (4 weeks from deploy), if
+    `vs_computer` is at least 10 and `end_harder` + `end_easier` is 0, remove the door. If `vs_computer` stays under 10,
+    the bet's own kill rule decides first. Caveat: loop QA walks inflate all three counts; judge only on days with no
+    loop walk, or after item 12 ships.
 
 Not here: anything on the house opponent (PR #65); rated human play (humans are a fixed guest pool by design in
 `docs/arena.md`); any paid service or custom domain.
