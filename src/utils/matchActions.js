@@ -2,7 +2,7 @@ export const COMPACT_ACTION_BAR_WIDTH = 640;
 
 const SCOPE_ACTIONS = {
   local: ["create", "find"],
-  room: ["share", "agentInvite", "leave"],
+  room: ["share", "computer", "agentInvite", "leave"],
 };
 
 const ACTION_TEMPLATES = {
@@ -34,6 +34,11 @@ const ACTION_TEMPLATES = {
     copiedLabel: "Copied",
     variant: "primary",
   },
+  computer: {
+    key: "computer",
+    label: "Play the computer",
+    variant: "ghost",
+  },
   agentInvite: {
     key: "agentInvite",
     label: "Copy for an AI agent",
@@ -54,6 +59,7 @@ const ACTION_HANDLERS = {
   create: "onCreateMatch",
   find: "onFindMatch",
   share: "onShare",
+  computer: "onComputer",
   agentInvite: "onAgentInvite",
   leave: "onLeaveRoom",
 };
@@ -78,6 +84,7 @@ export function getMatchActionState({
     hasMoves: Boolean(hasMoves),
     canResetScore: Boolean(canResetScore),
     canShare: Boolean(isMultiplayer && roomId),
+    canPlayComputer: Boolean(isMultiplayer && roomId && holdsX && oEmpty && !hasMoves),
     canAgentInvite: Boolean(isMultiplayer && roomId && holdsX && oEmpty),
   };
 }
@@ -91,6 +98,7 @@ export function getMatchActions(state, handlers = {}, options = {}) {
   ].filter(
     (key) =>
       (key !== "share" || state.canShare) &&
+      (key !== "computer" || state.canPlayComputer) &&
       (key !== "agentInvite" || state.canAgentInvite)
   );
 

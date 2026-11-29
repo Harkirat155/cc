@@ -83,6 +83,14 @@ const Game = () => {
     updateDisplayName,
   } = useSocketGame({ botSlot, botLevel: opponent.level });
 
+  useEffect(() => {
+    if (roomId || isMultiplayer) return;
+    const pending = pendingComputerGameRef.current;
+    if (!pending) return;
+    pendingComputerGameRef.current = null;
+    switchGame(pending);
+  }, [roomId, isMultiplayer, switchGame]);
+
   // Usage counts for the progress board (tally: counts only, no identifiers).
   useEffect(() => { tally("cc", "view"); }, []);
   const finishedGameId = gameState?.winner ? gameState.gameId || "ttt" : null;
@@ -135,6 +143,7 @@ const Game = () => {
   }, [gameState?.gameId, gameState?.playerInfo, gameState?.turn, gameState?.turnSlot]);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const suppressAutoJoinRef = useRef(false);
+  const pendingComputerGameRef = useRef(null);
   const feedbackAbortRef = useRef(null);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
@@ -459,6 +468,16 @@ const Game = () => {
           suppressAutoJoinRef.current = true;
           await leaveRoom();
           navigate("/", { replace: true });
+        }}
+        onComputer={async () => {
+          suppressAutoJoinRef.current = true;
+          const gameId = gameState?.gameId || requestedGameId;
+          const nextPending = gameId && gameId !== "ttt" ? gameId : null;
+          pendingComputerGameRef.current = nextPending;
+          const nextSearch = nextPending ? `?game=${encodeURIComponent(nextPending)}` : "";
+          await leaveRoom();
+          setOpponent({ mode: "computer" });
+          navigate({ pathname: "/", search: nextSearch }, { replace: true });
         }}
       />
       {/* Slide-over panels */}
