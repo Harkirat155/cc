@@ -174,7 +174,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
     or `localStorage` opt-out that QA/loop walks set so `tally` counts only people. Data: judge by `visitor` per day and
     `lobby_alone` vs `lobby_computer`.
 
-13. **After a computer game, one tap to the next level (built; exploit).** Seen by: anyone at the end of a game against the
+13. **After a computer game, one tap to the next level (live 2026-11-29, Pages 7b740cc; exploit).** Seen by: anyone at the end of a game against the
     computer (`src/components/WinnerCard.jsx`, `src/Game.jsx`), when not at the end of the range. Changes: beside "Try today's
     puzzle" and "Play a friend", offer "Try Medium" or "Try Hard" after a win (not on Hard) and "Try Easy" or "Try Medium"
     after a loss (not on Easy); pressing saves the level in `cc.opponent` and starts a new game. Nothing on draws or two-human
