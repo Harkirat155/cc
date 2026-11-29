@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
 import Button from './ui/Button';
+import { tally } from '../lib/tally';
 import '@shared/games/index.js';
 import { listAll } from '@shared/games/registry.js';
 
@@ -29,11 +30,25 @@ const LobbyView = ({
   socketId,
   displayName = '',
   connectionState = 'disconnected',
-  preferredGameId = 'ttt'
+  preferredGameId = 'ttt',
+  onComputer,
+  onFriend,
+  online = true,
+  friendError = null,
 }) => {
   const handleLeaveLobby = useCallback(() => {
     onLeaveLobby();
   }, [onLeaveLobby]);
+
+  const handleComputer = useCallback(() => {
+    tally('cc', 'lobby_computer');
+    onComputer?.();
+  }, [onComputer]);
+
+  const handleFriend = useCallback(() => {
+    tally('cc', 'lobby_friend');
+    onFriend?.();
+  }, [onFriend]);
 
   // Calculate user's position in queue
   const userPosition = lobbyQueue.findIndex(p => p.socketId === socketId);
@@ -43,6 +58,9 @@ const LobbyView = ({
   
   // Rotating tip index
   const [tipIndex, setTipIndex] = useState(0);
+  const [alone, setAlone] = useState(false);
+  const aloneTallySentRef = useRef(false);
+  const friendHintId = useId();
   
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -68,13 +86,39 @@ const LobbyView = ({
     [gameNames]
   );
 
+  useEffect(() => {
+    if (lobbyQueue.length > 1) {
+      setAlone(false);
+      return undefined;
+    }
+    if (alone) return undefined;
+    if (connectionState !== 'connected' || userPosition !== 0 || lobbyQueue.length !== 1) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setAlone(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, [alone, connectionState, userPosition, lobbyQueue.length]);
+
+  const showAloneCopy =
+    alone && connectionState === 'connected' && userPosition === 0 && lobbyQueue.length === 1;
+
+  useEffect(() => {
+    if (showAloneCopy && !aloneTallySentRef.current) {
+      aloneTallySentRef.current = true;
+      tally('cc', 'lobby_alone');
+    }
+  }, [showAloneCopy]);
+
   // Calculate estimated wait time based on queue position
   const estimatedWait = useMemo(() => {
     if (userPosition < 0) return null;
     if (lobbyQueue.length >= 2 && userPosition === 0) return "Matching soon...";
+    if (showAloneCopy) {
+      return `No one else is looking for a ${gameName(preferredGameId)} game right now.`;
+    }
     if (userPosition === 0) return "You're next!";
     return `~${Math.max(5, userPosition * 10)}s estimated`;
-  }, [userPosition, lobbyQueue.length]);
+  }, [userPosition, lobbyQueue.length, showAloneCopy, gameName, preferredGameId]);
 
   return (
     <div className="flex w-full items-center justify-center">
@@ -152,6 +196,41 @@ const LobbyView = ({
                 )}
               </div>
             </div>
+
+            {alone && (
+              <div className="space-y-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <Button
+                    variant="primary"
+                    onClick={handleComputer}
+                    className="min-h-[44px] w-full sm:flex-1"
+                  >
+                    Play the computer
+                  </Button>
+                  <div className="flex w-full flex-col items-center gap-1 sm:flex-1">
+                    <Button
+                      variant="neutral"
+                      disabled={!online}
+                      aria-describedby={!online ? friendHintId : undefined}
+                      onClick={handleFriend}
+                      className="min-h-[44px] w-full disabled:opacity-100"
+                    >
+                      <span className={!online ? 'opacity-50' : undefined}>Play a friend</span>
+                    </Button>
+                    {!online && (
+                      <span id={friendHintId} className="text-xs text-foreground">
+                        Needs a signal
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {friendError && (
+                  <p role="alert" className="text-center text-sm text-rose-600 dark:text-rose-300">
+                    {friendError}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Rotating Tips */}
             <div className="rounded-2xl border border-foreground/5 bg-foreground/[0.03] p-4 transition-all duration-300">
