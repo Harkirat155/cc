@@ -460,6 +460,12 @@ const Game = () => {
           await leaveRoom();
           navigate("/", { replace: true });
         }}
+        onComputer={async () => {
+          suppressAutoJoinRef.current = true;
+          await leaveRoom();
+          setOpponent({ mode: "computer" });
+          navigate("/", { replace: true });
+        }}
       />
       {/* Slide-over panels */}
       {/* History Panel (right slide-over) */}

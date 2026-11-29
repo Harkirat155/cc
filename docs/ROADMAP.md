@@ -76,6 +76,12 @@ VALUES: A modern real-time board-game app where humans and LLM/coding agents joi
 - Room controls on a laptop (2026-11-29): from `lg:` (1024 px) up, Resign, Offer draw and the six reactions sit in a rail beside the board, so the
   fixed action bar no longer covers them at 1366x768 or 1280x800. Phones keep them under the board.
 
+- **Play the computer from an empty room (item 11, built; exploit).** Seen by: a host alone in a room (X seated, O empty, no moves).
+  Changes: `src/utils/matchActions.js`, `src/components/MatchActionBar.jsx` and `src/Game.jsx` show "Play the computer" beside
+  "Share Room" (in "More" on compact screens; works offline); pressing it leaves the room and starts the computer on `/` at the
+  saved level. Data: tally `cc` `room_computer`, once per press. Kill rule: 4 weeks from deploy day, if `room_computer` is under
+  5% of `room_create_*` (or zero in 2 weeks), remove it.
+
 ## Next
 
 Finding (2026-11-28, 7-day tally): 28 visitors and 15 home views, but `daily_play` 1, `rush_start` 5 (some test runs) and
@@ -163,6 +169,10 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
    the host's own coding agent takes the seat through the public protocol. No server or protocol change. Data: tally
    `agent_invite` per press and `agent_invite_game` when a game finishes in a room where it was pressed this session. Kill
    rule: 4 weeks from deploy day, `agent_invite_game` under 2 or `agent_invite` under 5: remove it.
+
+11. **Tell loop traffic from people (unbuilt).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
+    or `localStorage` opt-out that QA/loop walks set so `tally` counts only people. Data: judge by `visitor` per day and
+    `lobby_alone` vs `lobby_computer`.
 
 Not here: anything on the house opponent (PR #65); rated human play (humans are a fixed guest pool by design in
 `docs/arena.md`); any paid service or custom domain.

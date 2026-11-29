@@ -349,4 +349,69 @@ describe("MatchActionBar", () => {
     );
     expect(screen.queryByRole("button", { name: "Copy for an AI agent" })).not.toBeInTheDocument();
   });
+
+  const loneHost = {
+    isMultiplayer: true,
+    roomId: "ABCDE",
+    player: "X",
+    roster: { X: "s1", O: null, spectators: [] },
+    hasMoves: false,
+  };
+
+  test("offers the computer to a lone host", () => {
+    renderActionBar(loneHost);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Share Room",
+      "Play the computer",
+      "Copy for an AI agent",
+      "Leave",
+    ]);
+  });
+
+  test.each([
+    ["O is seated", { roster: { X: "s1", O: "s2", spectators: [] } }],
+    ["there are moves", { hasMoves: true }],
+    ["joiner", { player: "O", roster: { X: "s1", O: "s2", spectators: [] } }],
+    ["spectator", { player: null, roster: { X: "s1", O: null, spectators: ["s3"] } }],
+  ])("hides Play the computer when %s", (_label, patch) => {
+    renderActionBar({ ...loneHost, ...patch });
+    expect(screen.queryByRole("button", { name: "Play the computer" })).not.toBeInTheDocument();
+  });
+
+  test("room_computer leaves and starts the computer", () => {
+    const onComputer = jest.fn();
+    renderActionBar({ ...loneHost, onComputer });
+
+    fireEvent.click(screen.getByRole("button", { name: "Play the computer" }));
+    expect(tally).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledWith("cc", "room_computer");
+    expect(onComputer).toHaveBeenCalledTimes(1);
+  });
+
+  test("computer works offline", () => {
+    setOnLine(false);
+    const onComputer = jest.fn();
+    setViewportWidth(1280);
+    const { unmount } = renderActionBar({ ...loneHost, onComputer });
+
+    const btn = screen.getByRole("button", { name: "Play the computer" });
+    expect(btn).toBeEnabled();
+    expect(btn).toHaveAccessibleDescription("");
+    expect(screen.getByRole("button", { name: "Share Room" })).toBeEnabled();
+    fireEvent.click(btn);
+    expect(tally).toHaveBeenCalledWith("cc", "room_computer");
+    unmount();
+
+    for (const width of [360, 390]) {
+      setViewportWidth(width);
+      const { unmount: unmountCompact } = renderActionBar({ ...loneHost, onComputer });
+      fireEvent.click(screen.getByRole("button", { name: /more match actions/i }));
+      const item = screen.getByRole("menuitem", { name: "Play the computer" });
+      expect(item).toBeEnabled();
+      expect(item).toHaveAccessibleDescription("");
+      fireEvent.click(item);
+      unmountCompact();
+    }
+    expect(onComputer).toHaveBeenCalledTimes(3);
+  });
 });

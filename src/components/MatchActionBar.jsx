@@ -71,6 +71,7 @@ const MatchActionBar = ({
   onCreateMatch,
   onFindMatch,
   onLeaveRoom,
+  onComputer,
 }) => {
   const online = useOnline();
   const baseId = useId();
@@ -127,12 +128,18 @@ const MatchActionBar = ({
     }
   }, [gameId, roomId]);
 
+  const handleComputer = useCallback(() => {
+    tally("cc", "room_computer");
+    onComputer?.();
+  }, [onComputer]);
+
   const actions = useMemo(
     () =>
       getMatchActions(
         actionState,
         {
           onAgentInvite: handleAgentInvite,
+          onComputer: handleComputer,
           onCreateMatch,
           onFindMatch,
           onLeaveRoom,
@@ -147,6 +154,7 @@ const MatchActionBar = ({
       agentCopied,
       copied,
       handleAgentInvite,
+      handleComputer,
       onCreateMatch,
       onFindMatch,
       onLeaveRoom,

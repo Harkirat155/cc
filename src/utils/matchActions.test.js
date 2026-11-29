@@ -75,13 +75,28 @@ describe("match action state resolver", () => {
       oEmpty: true,
     });
     const actions = getMatchActions(eligible);
-    expect(keys(actions)).toEqual(["share", "agentInvite", "leave"]);
+    expect(keys(actions)).toEqual(["share", "computer", "agentInvite", "leave"]);
     expect(actions[1]).toMatchObject({
+      key: "computer",
+      label: "Play the computer",
+      variant: "ghost",
+      disabled: false,
+    });
+    expect(actions[2]).toMatchObject({
       key: "agentInvite",
       label: "Copy for an AI agent",
       variant: "ghost",
       disabled: false,
     });
+
+    const moved = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      holdsX: true,
+      oEmpty: true,
+      hasMoves: true,
+    });
+    expect(keys(getMatchActions(moved))).toEqual(["new", "share", "agentInvite", "leave"]);
 
     const spectator = getMatchActionState({
       isMultiplayer: true,
@@ -123,6 +138,11 @@ describe("match action state resolver", () => {
     });
     const offlineActions = getMatchActions(state, {}, { online: false });
     expect(offlineActions[1]).toMatchObject({
+      key: "computer",
+      disabled: false,
+      hint: undefined,
+    });
+    expect(offlineActions[2]).toMatchObject({
       key: "agentInvite",
       disabled: true,
       hint: "Needs a signal",
@@ -130,6 +150,6 @@ describe("match action state resolver", () => {
 
     const layout = splitMatchActionsForLayout(offlineActions, state, { compact: true });
     expect(keys(layout.visibleActions)).toEqual(["share"]);
-    expect(keys(layout.overflowActions)).toEqual(["agentInvite", "leave"]);
+    expect(keys(layout.overflowActions)).toEqual(["computer", "agentInvite", "leave"]);
   });
 });
