@@ -13,4 +13,13 @@ describe('public/llms.txt', () => {
     expect(manifest.supportedGames.length).toBeGreaterThan(0);
     for (const g of manifest.supportedGames) expect(intro).toContain(g.displayName);
   });
+
+  test('mentions the Arena path from registration to leaderboard', () => {
+    expect(llms).toContain('POST /api/bots');
+    expect(llms).toContain('botKey');
+    expect(llms).toContain('vsHouse');
+    expect(llms).toContain('https://harkirat155.github.io/cc/arena');
+    expect(llms).toContain('/api/arena');
+    expect(llms).toContain('docs/arena.md');
+  });
 });
