@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import LobbyView from './components/LobbyView';
 import NoSignal from './components/NoSignal';
 import useOnline from './hooks/useOnline';
+import useOpponent from './hooks/useOpponent';
 import useSocketGame from './hooks/useSocketGame';
 import '@shared/games/index.js';
 import { get as getGameRules } from '@shared/games/registry.js';
@@ -23,6 +24,8 @@ const Lobby = () => {
     isInLobby,
     joinLobby,
     leaveLobby,
+    createRoom,
+    message,
     socketId,
     roomId,
     displayName,
@@ -30,7 +33,11 @@ const Lobby = () => {
   } = useSocketGame();
 
   const online = useOnline();
+  const { setOpponent } = useOpponent();
   const hasJoinedRef = useRef(false);
+  const [friendError, setFriendError] = useState(null);
+  const [friendAttempt, setFriendAttempt] = useState(0);
+  const friendBaselineMsgRef = useRef(message);
   const preferredGameId = useMemo(() => {
     const requested = searchParams.get('game') || gameState?.gameId || 'ttt';
     const normalized = requested.trim().toLowerCase();
@@ -78,6 +85,46 @@ const Lobby = () => {
     });
   }, [leaveLobby, navigate]);
 
+  useEffect(() => {
+    if (!friendAttempt) return undefined;
+    if (roomId) {
+      setFriendAttempt(0);
+      return undefined;
+    }
+    if (
+      typeof message === 'string' &&
+      message !== friendBaselineMsgRef.current &&
+      !message.startsWith('Room ')
+    ) {
+      setFriendError('Could not make a room. Try again.');
+      setFriendAttempt(0);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setFriendError('Could not make a room. Try again.');
+      setFriendAttempt(0);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [friendAttempt, message, roomId]);
+
+  const handlePlayComputer = useCallback(() => {
+    hasJoinedRef.current = false;
+    setFriendAttempt(0);
+    setFriendError(null);
+    leaveLobby(); // fire and forget: the local game never waits on the network
+    setOpponent({ mode: 'computer' });
+    navigate(preferredGameId === 'ttt' ? '/' : `/?game=${preferredGameId}`);
+  }, [leaveLobby, navigate, preferredGameId, setOpponent]);
+
+  const handlePlayFriend = useCallback(async () => {
+    hasJoinedRef.current = true;
+    setFriendError(null);
+    friendBaselineMsgRef.current = message;
+    setFriendAttempt((n) => n + 1);
+    await leaveLobby();
+    createRoom(preferredGameId);
+  }, [createRoom, leaveLobby, message, preferredGameId]);
+
   const glowClass = getGamePalette(preferredGameId).p1.glow;
 
   return (
@@ -100,6 +147,10 @@ const Lobby = () => {
           displayName={displayName}
           connectionState={connectionState}
           preferredGameId={preferredGameId}
+          onComputer={handlePlayComputer}
+          onFriend={handlePlayFriend}
+          online={online}
+          friendError={friendError}
         />
       </main>
     </div>
