@@ -16,7 +16,7 @@ const btn =
   "inline-flex h-9 items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.03] px-4 text-xs font-medium text-foreground transition hover:bg-foreground/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:opacity-50";
 const danger = "border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-300";
 
-// Resign, draw offers and quick emotes for a seated player. In flow under the board, so it never covers it.
+// Resign, draw offers and quick emotes for a seated player. Under the board on small screens, in a rail beside it from lg, so the fixed action bar never covers it.
 const RoomActions = ({ gameState, socketId, roster, onAction, reactions = true }) => {
   const [confirming, setConfirming] = useState(false);
   const [cooling, setCooling] = useState(false);
@@ -42,7 +42,7 @@ const RoomActions = ({ gameState, socketId, roster, onAction, reactions = true }
   if (!socketId || (roster?.X !== socketId && roster?.O !== socketId)) return null; // spectators get no controls
 
   return (
-    <section className="flex w-full max-w-sm flex-col items-center gap-3" aria-label="Room actions">
+    <section className="flex w-full max-w-sm flex-col items-center gap-3 lg:absolute lg:left-1/2 lg:top-0 lg:ml-[17.5rem] lg:w-40" aria-label="Room actions">
       {active && (
         <div className="flex flex-wrap items-center justify-center gap-2">
           {offerer ? (
@@ -72,7 +72,7 @@ const RoomActions = ({ gameState, socketId, roster, onAction, reactions = true }
         </div>
       )}
       {reactions && (
-        <div className="flex items-center justify-center gap-1" role="group" aria-label="Quick reactions">
+        <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Quick reactions">
           {EMOTES.map(([e, name]) => (
             <button
               key={e}

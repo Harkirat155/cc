@@ -73,6 +73,8 @@ VALUES: A modern real-time board-game app where humans and LLM/coding agents joi
   seat placement (3 s beside the sender's seat on every screen), screen-reader labels and announcements, 44 px buttons,
   buttons hidden on the Fly backend, and a `react` tally per send (built in PR #93, not live yet). Spectators get no buttons
   and the server drops their sends.
+- Room controls on a laptop (2026-11-29): from `lg:` (1024 px) up, Resign, Offer draw and the six reactions sit in a rail beside the board, so the
+  fixed action bar no longer covers them at 1366x768 or 1280x800. Phones keep them under the board.
 
 ## Next
 

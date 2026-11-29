@@ -1,3 +1,4 @@
+/* global window, document, getComputedStyle */
 import { test } from "@playwright/test";
 import { square, youAre, youBadge, twoPlayers, expect } from "./helpers.js";
 
@@ -31,4 +32,47 @@ test("create a room, join by code, X wins the top row, both see it", async ({ br
     await expect(page.getByLabel(/^Player X score/)).toContainText("1");
     await expect(page.getByText(/wins|won/i).first()).toBeVisible();
   }
+});
+
+// Each Room actions button must be wholly in view, hit-test as itself, and meet no button of the fixed bar.
+const covered = (page) =>
+  page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const sec = document.querySelector('section[aria-label="Room actions"]');
+    const bar = [...document.querySelectorAll("button")]
+      .filter((b) => !sec.contains(b) && getComputedStyle(b.closest(".fixed") || document.body).position === "fixed")
+      .map((b) => b.getBoundingClientRect());
+    const meets = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+    const bad = [];
+    for (const b of sec.querySelectorAll("button")) {
+      const r = b.getBoundingClientRect();
+      const name = (b.getAttribute("aria-label") || b.textContent).trim();
+      const inView = r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+      const hit = inView ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+      if (!inView) bad.push(`${name} not in view`);
+      else if (hit !== b && !b.contains(hit)) bad.push(`${name} hit ${hit?.closest("button")?.textContent?.trim() || hit?.tagName}`);
+      else if (bar.some((q) => meets(r, q))) bad.push(`${name} meets the action bar`);
+    }
+    if (document.documentElement.scrollWidth > window.innerWidth) bad.push("horizontal scroll");
+    return bad;
+  });
+
+test("room controls clear the action bar on a laptop screen", async ({ browser }) => {
+  const [a, b] = await twoPlayers(browser);
+  await a.goto("");
+  await a.getByRole("button", { name: "Create Match" }).click();
+  await a.waitForURL(/\/room\/[A-Z0-9]{5}$/);
+  const group = a.getByRole("group", { name: "Quick reactions" });
+  await expect(group).toBeVisible();
+  const sizes = [[1366, 768], [1280, 800], [390, 844]];
+  const check = async (state) => {
+    for (const [width, height] of sizes) {
+      await a.setViewportSize({ width, height });
+      await expect.poll(() => covered(a), { message: `${state} ${width}x${height}` }).toEqual([]);
+    }
+  };
+  await check("waiting");
+  await b.goto(a.url());
+  await expect(a.getByRole("button", { name: "Resign" })).toBeVisible();
+  await check("active");
 });
