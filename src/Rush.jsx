@@ -58,7 +58,7 @@ function TodayBest({ best }) {
   if (best === undefined) return online ? null : <p role="status" className="text-sm text-foreground/70">No signal: today&apos;s best is checked by the server, so it is not shown. The puzzles still play.</p>;
   return (
     <p className="text-sm text-foreground/70">
-      Today's best: {best === null ? "no checked run yet" : best}. Checked by the server: it replays every move on today's puzzles, within 3 minutes.
+      Today&apos;s best: {best === null ? "no checked run yet" : best}. Checked by the server: it replays every move on today&apos;s puzzles, within 3 minutes.
     </p>
   );
 }
