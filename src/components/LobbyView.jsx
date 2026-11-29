@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
+import { Link } from 'react-router-dom';
 import Button from './ui/Button';
 import { tally } from '../lib/tally';
+import { liveUrl } from '../Live.jsx';
 import '@shared/games/index.js';
 import { listAll } from '@shared/games/registry.js';
 
@@ -35,6 +37,7 @@ const LobbyView = ({
   onFriend,
   online = true,
   friendError = null,
+  ownRoomId = undefined,
 }) => {
   const handleLeaveLobby = useCallback(() => {
     onLeaveLobby();
@@ -61,6 +64,9 @@ const LobbyView = ({
   const [alone, setAlone] = useState(false);
   const aloneTallySentRef = useRef(false);
   const friendHintId = useId();
+  const joinHintId = useId();
+  const [open, setOpen] = useState(null);
+  const [openFailed, setOpenFailed] = useState(false);
   
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -108,6 +114,41 @@ const LobbyView = ({
       tally('cc', 'lobby_alone');
     }
   }, [showAloneCopy]);
+
+  useEffect(() => {
+    if (!showAloneCopy) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await window.fetch(liveUrl());
+        if (!res.ok) throw new Error(String(res.status));
+        const body = await res.json();
+        if (!cancelled) {
+          setOpen(body.open ?? []);
+          setOpenFailed(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setOpen([]);
+          setOpenFailed(true);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [showAloneCopy]);
+
+  const bestRoom = useMemo(() => {
+    if (!open || openFailed) return null;
+    const c = (open ?? []).filter((o) => o?.gameId === preferredGameId && o?.roomId !== ownRoomId);
+    if (c.length === 0) return null;
+    return [...c].sort((a, b) => (a.since || 0) - (b.since || 0))[0];
+  }, [open, openFailed, preferredGameId, ownRoomId]);
+
+  const handleJoin = useCallback(() => {
+    if (!online || !bestRoom) return;
+    tally('cc', 'lobby_join');
+    onLeaveLobby?.();
+  }, [online, bestRoom, onLeaveLobby]);
 
   // Calculate estimated wait time based on queue position
   const estimatedWait = useMemo(() => {
@@ -223,6 +264,34 @@ const LobbyView = ({
                       </span>
                     )}
                   </div>
+                  {bestRoom && (
+                    <div className="flex w-full flex-col items-center gap-1 sm:flex-1">
+                      {online ? (
+                        <Link
+                          to={`/room/${encodeURIComponent(bestRoom.roomId)}`}
+                          onClick={handleJoin}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.03] px-4 py-2 text-center text-sm font-semibold text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
+                        >
+                          Join waiting room
+                        </Link>
+                      ) : (
+                        <>
+                          <Button
+                            variant="neutral"
+                            disabled
+                            aria-describedby={joinHintId}
+                            onClick={handleJoin}
+                            className="min-h-[44px] w-full disabled:opacity-100"
+                          >
+                            <span className="opacity-50">Join waiting room</span>
+                          </Button>
+                          <span id={joinHintId} className="text-xs text-foreground">
+                            Needs a signal
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {friendError && (
                   <p role="alert" className="text-center text-sm text-rose-600 dark:text-rose-300">
