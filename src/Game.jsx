@@ -407,7 +407,7 @@ const Game = () => {
             onUpdateDisplayName={updateDisplayName}
             emote={emote}
           />
-          <div className="relative flex w-full flex-col items-center gap-8">
+          <div className="relative flex w-full flex-col items-center gap-8 sm:gap-10">
             <div className="relative w-full">
               <GameBoard
                 squares={displayedBoard}
@@ -431,16 +431,16 @@ const Game = () => {
                 onFriend={handleCreateMatch}
               />
             </div>
+            {isMultiplayer && player && (
+              <RoomActions
+                gameState={gameState}
+                socketId={socketId}
+                roster={roster}
+                onAction={sendRoomAction}
+                reactions={reactionsSupported()}
+              />
+            )}
           </div>
-          {isMultiplayer && player && (
-            <RoomActions
-              gameState={gameState}
-              socketId={socketId}
-              roster={roster}
-              onAction={sendRoomAction}
-              reactions={reactionsSupported()}
-            />
-          )}
         </div>
       </main>
       <MatchActionBar
