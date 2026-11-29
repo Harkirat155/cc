@@ -107,11 +107,11 @@ const Lobby = () => {
     return () => window.clearTimeout(timer);
   }, [friendAttempt, message, roomId]);
 
-  const handlePlayComputer = useCallback(async () => {
+  const handlePlayComputer = useCallback(() => {
     hasJoinedRef.current = false;
     setFriendAttempt(0);
     setFriendError(null);
-    await leaveLobby();
+    leaveLobby(); // fire and forget: the local game never waits on the network
     setOpponent({ mode: 'computer' });
     navigate(preferredGameId === 'ttt' ? '/' : `/?game=${preferredGameId}`);
   }, [leaveLobby, navigate, preferredGameId, setOpponent]);

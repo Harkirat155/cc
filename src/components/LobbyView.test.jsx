@@ -172,6 +172,17 @@ describe("Lobby alone actions", () => {
     });
   });
 
+  it("Play the computer starts at once when leaveLobby never gets an ack", async () => {
+    mockHookState.leaveLobby = jest.fn(() => new Promise(() => {}));
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Play the computer" })); });
+    expect(mockHookState.leaveLobby).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("where").textContent).toBe("/?game=connect4");
+    expect(JSON.parse(window.localStorage.getItem("cc.opponent")).mode).toBe("computer");
+  });
+
   it("Play a friend calls leaveLobby then createRoom('connect4') and surfaces message/timeout failures", async () => {
     const order = [];
     mockHookState.leaveLobby.mockImplementation(() => { order.push("leaveLobby"); return Promise.resolve(); });
