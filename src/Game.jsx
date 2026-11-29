@@ -438,6 +438,11 @@ const Game = () => {
                 playerInfo={gameState?.playerInfo}
                 onReset={resetGame}
                 onFriend={handleCreateMatch}
+                opponent={opponent}
+                onLevel={(level) => {
+                  setOpponent({ level });
+                  resetGame();
+                }}
               />
             </div>
             {isMultiplayer && player && (

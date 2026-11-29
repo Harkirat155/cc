@@ -3,9 +3,17 @@
  */
 import React from "react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import Game from "./Game";
 import { AppTooltipProvider } from "./components/ui/Tooltip";
+
+jest.mock("@shared/ai/bot.js", () => {
+  const actual = jest.requireActual("@shared/ai/bot.js");
+  return {
+    ...actual,
+    chooseMove: (rules, state, slot) => rules.getLegalMoves(state, slot)[0] || null,
+  };
+});
 
 // HistoryPanel relies on the bundler's automatic JSX runtime; Jest uses the classic one.
 window.React = React;
@@ -66,5 +74,33 @@ describe("end of a local game", () => {
     expect(screen.getByRole("link", { name: /Try today.s puzzle/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Play a friend/ }));
     expect(beacons()).toContain("end_friend");
+  });
+
+  it("the level door saves the level and starts a new game", () => {
+    window.localStorage.setItem(
+      "cc.opponent",
+      JSON.stringify({ mode: "computer", level: "easy", humanSlot: 0 })
+    );
+    jest.useFakeTimers();
+    try {
+      home();
+      const squares = () => screen.getAllByRole("button", { name: /^Square/ });
+      fireEvent.click(squares()[6]);
+      act(() => { jest.advanceTimersByTime(500); });
+      fireEvent.click(squares()[7]);
+      act(() => { jest.advanceTimersByTime(500); });
+      fireEvent.click(squares()[8]);
+
+      expect(screen.getByRole("status").textContent).toMatch(/wins/);
+      fireEvent.click(screen.getByRole("button", { name: "Try Medium" }));
+
+      expect(JSON.parse(window.localStorage.getItem("cc.opponent")).level).toBe("medium");
+      const levelGroup = screen.getByRole("group", { name: "Computer level" });
+      expect(within(levelGroup).getByRole("button", { name: "Medium" }).getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getAllByRole("button", { name: /^Square .*Click or tap$/ })).toHaveLength(9);
+      expect(beacons()).toEqual(["view", "vs_computer", "finished_ttt", "end_harder"]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
