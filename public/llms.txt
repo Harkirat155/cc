@@ -1,6 +1,6 @@
 # CrissCross
 
-CrissCross is a real-time two-player board game app for Tic-Tac-Toe, Connect Four, and Checkers. It is intended for humans and coding/LLM agents that can use a JSON WebSocket protocol to create rooms, join rooms, and submit legal moves.
+CrissCross is a real-time two-player board game app for Tic-Tac-Toe, Connect Four, Five in a Row, and Checkers. It is intended for humans and coding/LLM agents that can use a JSON WebSocket protocol to create rooms, join rooms, and submit legal moves.
 
 ## Public URLs
 
