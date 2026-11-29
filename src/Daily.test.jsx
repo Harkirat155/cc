@@ -462,13 +462,19 @@ describe("play someone now", () => {
   it("points at the lobby with no open seat", async () => {
     live([{ roomId: "TT111", gameId: "tictactoe", name: "Cy" }]);
     await solvedDay();
-    expect(link().getAttribute("href")).toBe("/lobby");
+    expect(link().getAttribute("href")).toBe("/lobby?game=connect4");
+  });
+
+  it("points at the Connect Four lobby when /api/live answers 500", async () => {
+    window.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
+    await solvedDay();
+    expect(link().getAttribute("href")).toBe("/lobby?game=connect4");
   });
 
   it("points at the lobby when the fetch fails", async () => {
     window.fetch = jest.fn().mockRejectedValue(new Error("offline"));
     await solvedDay();
-    expect(link().getAttribute("href")).toBe("/lobby");
+    expect(link().getAttribute("href")).toBe("/lobby?game=connect4");
   });
 
   it("sends daily_play on click", async () => {
@@ -555,6 +561,13 @@ describe("a Tic-Tac-Toe day", () => {
     expect(events("daily_play")).toHaveLength(0);
   });
 
+  it("Play someone now with no seat opens the bare lobby, as Game.jsx does", async () => {
+    show();
+    fireEvent.click(cell(p.answers[0]));
+    await act(async () => {});
+    expect(screen.getByRole("link", { name: "Play someone now" }).getAttribute("href")).toBe("/lobby");
+  });
+
   it("counts a shared-link arrival as daily_link_ttt", () => {
     render(<MemoryRouter initialEntries={[`/daily/${TTT_DATE}?via=d`]}><Routes><Route path="/daily/:date" element={<Daily />} /></Routes></MemoryRouter>);
     expect(events("daily_link_ttt")).toHaveLength(1);
@@ -623,6 +636,13 @@ describe("a Five in a Row day", () => {
     expect(events("daily_play_five")).toHaveLength(1);
   });
 
+  it("Play someone now with no seat opens the Five in a Row lobby", async () => {
+    show();
+    fireEvent.click(cell(p.answers[0]));
+    await act(async () => {});
+    expect(screen.getByRole("link", { name: "Play someone now" }).getAttribute("href")).toBe("/lobby?game=five");
+  });
+
   it("counts a shared-link arrival as daily_link_five", () => {
     render(<MemoryRouter initialEntries={[`/daily/${FIVE_DATE}?via=d`]}><Routes><Route path="/daily/:date" element={<Daily />} /></Routes></MemoryRouter>);
     expect(events("daily_link_five")).toHaveLength(1);
@@ -679,6 +699,13 @@ describe("a Checkers day", () => {
     const line = checkersSolutionLine(p);
     for (let i = 0; i < line.length; i++) fireEvent.click(screen.getByRole("button", { name: "Next move" }));
     expect(screen.getByText(/^Solution ·/).textContent).toMatch(new RegExp(`${me} wins$`));
+  });
+
+  it("Play someone now with no seat opens the Checkers lobby", async () => {
+    show();
+    for (const step of checkersSolutionLine(p).filter((x) => x.turn === p.turn)) go(step.move);
+    await act(async () => {});
+    expect(screen.getByRole("link", { name: "Play someone now" }).getAttribute("href")).toBe("/lobby?game=checkers");
   });
 
   it("counts a shared-link arrival as daily_link_checkers", () => {

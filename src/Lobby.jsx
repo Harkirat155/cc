@@ -138,7 +138,7 @@ const Lobby = () => {
         />
       </div>
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-4 py-8">
-        {!online && <NoSignal>The lobby needs a connection.</NoSignal>}
+        {!online && <NoSignal onPlay={handlePlayComputer}>The lobby needs a connection.</NoSignal>}
         <LobbyView
           lobbyQueue={lobbyQueue}
           isInLobby={isInLobby}

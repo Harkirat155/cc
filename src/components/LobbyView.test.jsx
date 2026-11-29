@@ -1,6 +1,6 @@
 import React from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import LobbyView from "./LobbyView";
 import Lobby from "../Lobby";
 import { tally } from "../lib/tally";
@@ -234,6 +234,14 @@ describe("Lobby alone actions", () => {
 
     const computerBtns = screen.getAllByRole("button", { name: "Play the computer" });
     await act(async () => { fireEvent.click(computerBtns[1]); });
+    expect(screen.getByTestId("where").textContent).toBe("/?game=connect4");
+  });
+
+  it("offline, the No signal card's Play the computer opens the lobby's game, not Tic-Tac-Toe", async () => {
+    render(lobbyEl());
+    setOnLine(false);
+    act(() => { window.dispatchEvent(new window.Event("offline")); });
+    await act(async () => { fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Play the computer" })); });
     expect(screen.getByTestId("where").textContent).toBe("/?game=connect4");
   });
 });
