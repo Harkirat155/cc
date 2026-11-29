@@ -255,13 +255,59 @@ describe("Lobby alone actions", () => {
       render(lobbyEl());
       act(() => { jest.advanceTimersByTime(10000); });
       await act(async () => { await Promise.resolve(); });
-      const link = screen.getByRole("link", { name: /Join waiting room/i });
-      expect(link.getAttribute("href")).toBe("/room/THEIRS");
-      const allLinks = screen.getAllByRole("link", { name: /Join waiting room/i });
-      expect(allLinks.some((e) => e.getAttribute("href") === "/room/MINE")).toBe(false);
+      expect(screen.getAllByRole("button", { name: /Join waiting room/i })).toHaveLength(1);
     } finally {
       delete window.fetch;
     }
+  });
+});
+
+describe("Lobby join waiting room, wired (restart of #131)", () => {
+  const OPEN = [
+    { roomId: "MINE", gameId: "connect4", name: "Host", since: 500 },
+    { roomId: "THEIRS", gameId: "connect4", name: "Host", since: 1000 },
+  ];
+  const setup = () => {
+    const resolvers = [];
+    const leaveLobby = jest.fn(() => new Promise((r) => { resolvers.push(r); }));
+    mockHookState = { ...mockHookState, roomId: "MINE", leaveLobby };
+    window.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ games: [], open: OPEN }) }));
+    const utils = render(lobbyEl());
+    return { ...utils, leaveLobby, resolveLeave: () => resolvers.forEach((r) => r()) };
+  };
+  const press = async () => {
+    act(() => { jest.advanceTimersByTime(10000); });
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { fireEvent.click(screen.getByText(/Join waiting room/i)); });
+  };
+  afterEach(() => { delete window.fetch; });
+
+  it("lands in the other room, not home, when leaveLobby resolves after the press", async () => {
+    const { resolveLeave } = setup();
+    await press();
+    await act(async () => { resolveLeave(); });
+    expect(screen.getByTestId("where").textContent).toBe("/room/THEIRS");
+  });
+
+  it("still lands in the room when leaveLobby rejects", async () => {
+    mockHookState = { ...mockHookState, roomId: "MINE", leaveLobby: jest.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined) };
+    window.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ games: [], open: OPEN }) }));
+    render(lobbyEl());
+    await press();
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByTestId("where").textContent).toBe("/room/THEIRS");
+  });
+
+  it("does not re-queue the player after the join leaves the lobby", async () => {
+    const { resolveLeave, rerender } = setup();
+    await press();
+    mockHookState = { ...mockHookState, isInLobby: false };
+    await act(async () => { rerender(lobbyEl()); });
+    expect(mockHookState.joinLobby).not.toHaveBeenCalled();
+    await act(async () => { resolveLeave(); });
+    expect(mockHookState.joinLobby).not.toHaveBeenCalled();
+    expect(tally.mock.calls.filter((c) => c[1] === "lobby_join")).toHaveLength(1);
+    expect(screen.getByTestId("where").textContent).toBe("/room/THEIRS");
   });
 });
 
@@ -269,16 +315,16 @@ describe("LobbyView join waiting room (item 14)", () => {
   const openEntry = (roomId, gameId, since) => ({ roomId, gameId, name: "Host", since });
 
   const renderJoinView = (props = {}) => {
-    const onLeaveLobby = jest.fn();
+    const onJoinRoom = jest.fn();
     const utils = render(
       <MemoryRouter initialEntries={["/lobby"]}>
         <Routes>
-          <Route path="/lobby" element={viewEl({ onLeaveLobby, ...props })} />
+          <Route path="/lobby" element={viewEl({ onJoinRoom, ...props })} />
           <Route path="/room/:roomId" element={<Where />} />
         </Routes>
       </MemoryRouter>
     );
-    return { ...utils, onLeaveLobby };
+    return { ...utils, onJoinRoom };
   };
 
   const mockLiveOk = (open) => {
@@ -292,23 +338,24 @@ describe("LobbyView join waiting room (item 14)", () => {
     delete window.fetch;
   });
 
-  it("Accept 1: alone + open seat for preferred game shows Join waiting room beside computer/friend, Link to /room/{roomId}, onLeaveLobby + tally once", async () => {
+  it("Accept 1: alone + open seat for preferred game shows Join waiting room beside computer/friend, button calls onJoinRoom(roomId) + tally once, never onLeaveLobby", async () => {
     mockLiveOk([openEntry("ABCD", "connect4", 1000)]);
-    const { onLeaveLobby } = renderJoinView();
+    const onLeaveLobby = jest.fn();
+    const { onJoinRoom } = renderJoinView({ onLeaveLobby });
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
 
     expect(screen.getByRole("button", { name: "Play the computer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Play a friend" })).toBeTruthy();
-    const joinLink = screen.getByRole("link", { name: /Join waiting room/i });
+    const joinLink = screen.getByRole("button", { name: /Join waiting room/i });
     expect(joinLink).toBeTruthy();
-    expect(joinLink.getAttribute("href")).toBe("/room/ABCD");
 
     fireEvent.click(joinLink);
-    expect(onLeaveLobby).toHaveBeenCalledTimes(1);
+    expect(onJoinRoom).toHaveBeenCalledTimes(1);
+    expect(onJoinRoom).toHaveBeenCalledWith("ABCD");
+    expect(onLeaveLobby).not.toHaveBeenCalled();
     expect(tally).toHaveBeenCalledWith("cc", "lobby_join");
     expect(tally).toHaveBeenCalledTimes(2); // lobby_alone + lobby_join
-    expect(screen.getByTestId("where").textContent).toBe("/room/ABCD");
   });
 
   it("tally fires once per press (even after re-press)", async () => {
@@ -317,7 +364,7 @@ describe("LobbyView join waiting room (item 14)", () => {
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
 
-    const joinLink = screen.getByRole("link", { name: /Join waiting room/i });
+    const joinLink = screen.getByRole("button", { name: /Join waiting room/i });
     fireEvent.click(joinLink);
     expect(tally).toHaveBeenCalledTimes(2); // alone + one join
     /* second press is blocked by navigation away, but tally queue still guards once per click */
@@ -335,7 +382,7 @@ describe("LobbyView join waiting room (item 14)", () => {
     );
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
-    expect(screen.queryByRole("link", { name: /Join waiting room/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Join waiting room/i })).toBeNull();
     expect(screen.getByRole("button", { name: "Play the computer" })).toBeTruthy();
 
     // wrong game only
@@ -359,7 +406,7 @@ describe("LobbyView join waiting room (item 14)", () => {
     );
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
-    expect(screen.queryAllByRole("link", { name: /Join waiting room/i }).some((e) => e.getAttribute("href") === "/room/TTTT")).toBe(false);
+    expect(screen.queryByRole("button", { name: /Join waiting room/i })).toBeNull();
     unmount();
   });
 
@@ -375,7 +422,7 @@ describe("LobbyView join waiting room (item 14)", () => {
     );
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
-    expect(screen.queryByRole("link", { name: /Join waiting room/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Join waiting room/i })).toBeNull();
     expect(screen.getByRole("button", { name: "Play the computer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Play a friend" })).toBeTruthy();
   });
@@ -394,7 +441,7 @@ describe("LobbyView join waiting room (item 14)", () => {
     await act(async () => { await Promise.resolve(); });
 
     // door must exist but disabled, mirroring friend door
-    const joinBtn = screen.getByRole("button", { name: /Join waiting room/i }) || screen.queryByRole("link", { name: /Join waiting room/i });
+    const joinBtn = screen.getByRole("button", { name: /Join waiting room/i }) || screen.queryByRole("button", { name: /Join waiting room/i });
     expect(joinBtn).toBeTruthy();
     if (joinBtn.tagName === "BUTTON") {
       expect(joinBtn.disabled).toBe(true);
@@ -419,11 +466,11 @@ describe("LobbyView join waiting room (item 14)", () => {
       openEntry("OLD1", "connect4", 1000),
       openEntry("OTHER", "ttt", 500),
     ]);
-    renderJoinView();
+    const { onJoinRoom } = renderJoinView();
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
-    const link = screen.getByRole("link", { name: /Join waiting room/i });
-    expect(link.getAttribute("href")).toBe("/room/OLD1");
+    fireEvent.click(screen.getByRole("button", { name: /Join waiting room/i }));
+    expect(onJoinRoom).toHaveBeenCalledWith("OLD1");
   });
 
   it("Accept 5: never offers own waiting room (ownRoomId excluded via prop)", async () => {
@@ -431,10 +478,10 @@ describe("LobbyView join waiting room (item 14)", () => {
       openEntry("MINE", "connect4", 500),
       openEntry("THEIRS", "connect4", 1000),
     ]);
-    renderJoinView({ ownRoomId: "MINE" });
+    const { onJoinRoom } = renderJoinView({ ownRoomId: "MINE" });
     act(() => { jest.advanceTimersByTime(10000); });
     await act(async () => { await Promise.resolve(); });
-    const link = screen.getByRole("link", { name: /Join waiting room/i });
-    expect(link.getAttribute("href")).toBe("/room/THEIRS");
+    fireEvent.click(screen.getByRole("button", { name: /Join waiting room/i }));
+    expect(onJoinRoom).toHaveBeenCalledWith("THEIRS");
   });
 });

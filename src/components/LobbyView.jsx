@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
-import { Link } from 'react-router-dom';
 import Button from './ui/Button';
 import { tally } from '../lib/tally';
 import { liveUrl } from '../Live.jsx';
@@ -38,6 +37,7 @@ const LobbyView = ({
   online = true,
   friendError = null,
   ownRoomId = undefined,
+  onJoinRoom,
 }) => {
   const handleLeaveLobby = useCallback(() => {
     onLeaveLobby();
@@ -147,8 +147,8 @@ const LobbyView = ({
   const handleJoin = useCallback(() => {
     if (!online || !bestRoom) return;
     tally('cc', 'lobby_join');
-    onLeaveLobby?.();
-  }, [online, bestRoom, onLeaveLobby]);
+    onJoinRoom?.(bestRoom.roomId);
+  }, [online, bestRoom, onJoinRoom]);
 
   // Calculate estimated wait time based on queue position
   const estimatedWait = useMemo(() => {
@@ -267,13 +267,13 @@ const LobbyView = ({
                   {bestRoom && (
                     <div className="flex w-full flex-col items-center gap-1 sm:flex-1">
                       {online ? (
-                        <Link
-                          to={`/room/${encodeURIComponent(bestRoom.roomId)}`}
+                        <button
+                          type="button"
                           onClick={handleJoin}
                           className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.03] px-4 py-2 text-center text-sm font-semibold text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground"
                         >
                           Join waiting room
-                        </Link>
+                        </button>
                       ) : (
                         <>
                           <Button

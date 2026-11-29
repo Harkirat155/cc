@@ -85,6 +85,14 @@ const Lobby = () => {
     });
   }, [leaveLobby, navigate]);
 
+  // Join another player's waiting room. Stays marked as joined so the
+  // auto-join effect does not re-queue us while we leave; one navigation only.
+  const handleJoinRoom = useCallback((targetId) => {
+    hasJoinedRef.current = true;
+    const go = () => navigate(`/room/${encodeURIComponent(targetId)}`);
+    leaveLobby().then(go, go);
+  }, [leaveLobby, navigate]);
+
   useEffect(() => {
     if (!friendAttempt) return undefined;
     if (roomId) {
@@ -143,6 +151,7 @@ const Lobby = () => {
           lobbyQueue={lobbyQueue}
           isInLobby={isInLobby}
           onLeaveLobby={handleLeaveLobby}
+          onJoinRoom={handleJoinRoom}
           socketId={socketId}
           displayName={displayName}
           connectionState={connectionState}
