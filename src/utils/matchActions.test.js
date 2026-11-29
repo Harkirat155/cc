@@ -66,4 +66,70 @@ describe("match action state resolver", () => {
     expect(keys(layout.visibleActions)).toEqual(["create", "find"]);
     expect(layout.overflowActions).toEqual([]);
   });
+
+  test("shows agentInvite only when multiplayer room holds X and O is empty", () => {
+    const eligible = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      holdsX: true,
+      oEmpty: true,
+    });
+    const actions = getMatchActions(eligible);
+    expect(keys(actions)).toEqual(["share", "agentInvite", "leave"]);
+    expect(actions[1]).toMatchObject({
+      key: "agentInvite",
+      label: "Copy for an AI agent",
+      variant: "ghost",
+      disabled: false,
+    });
+
+    const spectator = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      holdsX: false,
+      oEmpty: true,
+    });
+    const full = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      holdsX: true,
+      oEmpty: false,
+    });
+    const local = getMatchActionState({
+      isMultiplayer: false,
+      roomId: "ABCDE",
+      holdsX: true,
+      oEmpty: true,
+    });
+    const noRoom = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "",
+      holdsX: true,
+      oEmpty: true,
+    });
+
+    expect(keys(getMatchActions(spectator))).toEqual(["share", "leave"]);
+    expect(keys(getMatchActions(full))).toEqual(["share", "leave"]);
+    expect(keys(getMatchActions(local))).toEqual(["create", "find"]);
+    expect(keys(getMatchActions(noRoom))).toEqual(["leave"]);
+  });
+
+  test("disables agentInvite offline with Needs a signal and moves it to overflow on compact", () => {
+    const state = getMatchActionState({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      holdsX: true,
+      oEmpty: true,
+    });
+    const offlineActions = getMatchActions(state, {}, { online: false });
+    expect(offlineActions[1]).toMatchObject({
+      key: "agentInvite",
+      disabled: true,
+      hint: "Needs a signal",
+    });
+
+    const layout = splitMatchActionsForLayout(offlineActions, state, { compact: true });
+    expect(keys(layout.visibleActions)).toEqual(["share"]);
+    expect(keys(layout.overflowActions)).toEqual(["agentInvite", "leave"]);
+  });
 });
