@@ -2,7 +2,7 @@ export const COMPACT_ACTION_BAR_WIDTH = 640;
 
 const SCOPE_ACTIONS = {
   local: ["create", "find"],
-  room: ["share", "leave"],
+  room: ["share", "agentInvite", "leave"],
 };
 
 const ACTION_TEMPLATES = {
@@ -34,6 +34,13 @@ const ACTION_TEMPLATES = {
     copiedLabel: "Copied",
     variant: "primary",
   },
+  agentInvite: {
+    key: "agentInvite",
+    label: "Copy for an AI agent",
+    copiedLabel: "Copied",
+    variant: "ghost",
+    onlineOnly: true,
+  },
   leave: {
     key: "leave",
     label: "Leave",
@@ -47,6 +54,7 @@ const ACTION_HANDLERS = {
   create: "onCreateMatch",
   find: "onFindMatch",
   share: "onShare",
+  agentInvite: "onAgentInvite",
   leave: "onLeaveRoom",
 };
 
@@ -55,6 +63,8 @@ export function getMatchActionState({
   canResetScore = false,
   isMultiplayer = false,
   roomId = null,
+  holdsX = false,
+  oEmpty = false,
 } = {}) {
   const scope = isMultiplayer ? "room" : "local";
   const activity = hasMoves ? "active" : "ready";
@@ -68,21 +78,30 @@ export function getMatchActionState({
     hasMoves: Boolean(hasMoves),
     canResetScore: Boolean(canResetScore),
     canShare: Boolean(isMultiplayer && roomId),
+    canAgentInvite: Boolean(isMultiplayer && roomId && holdsX && oEmpty),
   };
 }
 
 export function getMatchActions(state, handlers = {}, options = {}) {
-  const { copied = false, online = true } = options;
+  const { copied = false, agentCopied = false, online = true } = options;
   const actionKeys = [
     ...(state.hasMoves ? ["new"] : []),
     ...(state.canResetScore ? ["reset"] : []),
     ...SCOPE_ACTIONS[state.scope],
-  ].filter((key) => key !== "share" || state.canShare);
+  ].filter(
+    (key) =>
+      (key !== "share" || state.canShare) &&
+      (key !== "agentInvite" || state.canAgentInvite)
+  );
 
   return actionKeys.map((key) => {
     const template = ACTION_TEMPLATES[key];
     const label =
-      key === "share" && copied ? template.copiedLabel : template.label;
+      key === "share" && copied
+        ? template.copiedLabel
+        : key === "agentInvite" && agentCopied
+          ? template.copiedLabel
+          : template.label;
     const disabled = Boolean(template.onlineOnly && !online);
 
     return {

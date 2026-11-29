@@ -1,10 +1,15 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import MatchActionBar from "./MatchActionBar";
+import { tally } from "../lib/tally";
 
 jest.mock("../hooks/useShare", () => ({
   __esModule: true,
   default: () => ({ copied: false, share: jest.fn(), shareUrl: "" }),
+}));
+
+jest.mock("../lib/tally", () => ({
+  tally: jest.fn(),
 }));
 
 const setViewportWidth = (width) => {
@@ -38,10 +43,14 @@ describe("MatchActionBar", () => {
   beforeEach(() => {
     setViewportWidth(1024);
     setOnLine(true);
+    tally.mockClear();
+    window.sessionStorage.clear();
   });
 
   afterEach(() => {
     setOnLine(true);
+    delete navigator.clipboard;
+    jest.useRealTimers();
   });
 
   test("renders all actions inline on desktop", () => {
@@ -199,5 +208,145 @@ describe("MatchActionBar", () => {
       screen.getByRole("button", { name: /more match actions/i })
     ).toHaveAccessibleDescription("");
     expect(screen.queryByText("Needs a signal")).not.toBeInTheDocument();
+  });
+
+  test("shows Copy for an AI agent only for X in an open room, copies exact text, sets Copied for 2s, and tallies once", async () => {
+    jest.useFakeTimers();
+    const writeText = jest.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    renderActionBar({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      gameId: "ttt",
+      player: "X",
+      roster: { X: "s1", O: null, spectators: [] },
+    });
+
+    const btn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    await act(async () => {
+      fireEvent.click(btn);
+    });
+
+    const expected =
+      "Please take the open seat in my CrissCross Tic-Tac-Toe game (game id `ttt`). Room code: ABCDE. You are O. The protocol is at https://harkirat155.github.io/cc/llms.txt: open wss://cc-api.harkirat-hira.workers.dev/ws/room/ABCDE, join with joinRoom (no token is needed for this room), and play legal moves until status is not active.";
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith(expected);
+    expect(tally).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledWith("cc", "agent_invite");
+    expect(window.sessionStorage.getItem("agentInvite:ABCDE")).toBe("1");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("button", { name: "Copy for an AI agent" })).toBeInTheDocument();
+  });
+
+  test("shows read-only selectable box when clipboard rejects", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: jest.fn().mockRejectedValue(new Error("denied")) },
+    });
+
+    renderActionBar({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      gameId: "checkers",
+      player: "X",
+      roster: { X: "s1", O: null, spectators: [] },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" }));
+    });
+
+    expect(tally).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledWith("cc", "agent_invite");
+    expect(screen.getByText("Copy failed: select the text")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "Invite text for an AI agent" });
+    expect(box.readOnly).toBe(true);
+    expect(box.value).toContain("CrissCross Checkers game (game id `checkers`). Room code: ABCDE.");
+    expect(window.sessionStorage.getItem("agentInvite:ABCDE")).toBe("1");
+  });
+
+  test("shows read-only selectable box when clipboard API is missing", async () => {
+    delete navigator.clipboard;
+
+    renderActionBar({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      gameId: "five",
+      player: "X",
+      roster: { X: "s1", O: null, spectators: [] },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" }));
+    });
+
+    expect(screen.getByText("Copy failed: select the text")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "Invite text for an AI agent" });
+    expect(box.readOnly).toBe(true);
+    expect(box.value).toContain("CrissCross Five in a Row game (game id `five`). Room code: ABCDE.");
+  });
+
+  test("disables Copy for an AI agent offline with Needs a signal", () => {
+    setOnLine(false);
+    renderActionBar({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      gameId: "ttt",
+      player: "X",
+      roster: { X: "s1", O: null, spectators: [] },
+    });
+
+    const btn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAccessibleDescription("Needs a signal");
+    expect(screen.getByRole("button", { name: "Share Room" })).toBeEnabled();
+  });
+
+  test("hides Copy for an AI agent for O, spectators, full rooms, local play, or missing roomId", () => {
+    const { rerender } = renderActionBar({
+      isMultiplayer: true,
+      roomId: "ABCDE",
+      player: "O",
+      roster: { X: "s1", O: "s2", spectators: [] },
+    });
+    expect(screen.queryByRole("button", { name: "Copy for an AI agent" })).not.toBeInTheDocument();
+
+    rerender(
+      <MatchActionBar
+        isMultiplayer
+        roomId="ABCDE"
+        player="X"
+        roster={{ X: "s1", O: "s2", spectators: [] }}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Copy for an AI agent" })).not.toBeInTheDocument();
+
+    rerender(
+      <MatchActionBar
+        isMultiplayer={false}
+        roomId="ABCDE"
+        player="X"
+        roster={{ X: "s1", O: null, spectators: [] }}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Copy for an AI agent" })).not.toBeInTheDocument();
+
+    rerender(
+      <MatchActionBar
+        isMultiplayer
+        roomId=""
+        player="X"
+        roster={{ X: "s1", O: null, spectators: [] }}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Copy for an AI agent" })).not.toBeInTheDocument();
   });
 });

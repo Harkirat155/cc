@@ -26,6 +26,7 @@ import { viewerSlotFor } from "./utils/sound";
 import useOpponent from "./hooks/useOpponent";
 import useInviteArrival from "./hooks/useInviteArrival";
 import { getGamePalette } from "./components/games/palette";
+import { claimAgentInviteGame } from "./lib/agentInvite";
 import { tally } from "./lib/tally";
 
 const Game = () => {
@@ -91,6 +92,11 @@ const Game = () => {
     tally("cc", finishedMode);
     tally("cc", `finished_${finishedGameId}`);
   }, [finishedGameId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (claimAgentInviteGame({ isMultiplayer, roomId, winner: gameState?.winner })) {
+      tally("cc", "agent_invite_game");
+    }
+  }, [isMultiplayer, roomId, gameState?.winner]);
   useGameSounds(gameState, viewerSlotFor({ player, isMultiplayer, botSlot }), `${roomId}|${connectionState}`);
   // Voice chat hook
   const { micEnabled, muted, remoteAudioStreams, enableMic, disableMic } =
@@ -443,6 +449,8 @@ const Game = () => {
         isMultiplayer={isMultiplayer}
         roomId={roomId}
         gameId={gameState?.gameId || requestedGameId}
+        player={player}
+        roster={roster}
         onNewGame={resetGame}
         onResetScores={resetScores}
         onCreateMatch={handleCreateMatch}

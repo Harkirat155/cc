@@ -1,7 +1,9 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import useOnline from "../hooks/useOnline";
 import useShare from "../hooks/useShare";
 import useWindowSize from "../hooks/useWindowSize";
+import { buildAgentInvite, markAgentInvite } from "../lib/agentInvite";
+import { tally } from "../lib/tally";
 import {
   COMPACT_ACTION_BAR_WIDTH,
   getMatchActions,
@@ -62,6 +64,8 @@ const MatchActionBar = ({
   isMultiplayer,
   roomId,
   gameId,
+  player,
+  roster,
   onNewGame,
   onResetScores,
   onCreateMatch,
@@ -75,17 +79,60 @@ const MatchActionBar = ({
   const isCompact = width > 0 && width < COMPACT_ACTION_BAR_WIDTH;
   const moreButtonRef = useRef(null);
   const overflowRef = useRef(null);
+  const agentCopyTimerRef = useRef(null);
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
+  const [agentCopied, setAgentCopied] = useState(false);
+  const [agentCopyFailed, setAgentCopyFailed] = useState(false);
 
+  const holdsX = player === "X";
+  const oEmpty = !roster?.O;
   const actionState = useMemo(
-    () => getMatchActionState({ hasMoves, canResetScore, isMultiplayer, roomId }),
-    [canResetScore, hasMoves, isMultiplayer, roomId]
+    () =>
+      getMatchActionState({
+        hasMoves,
+        canResetScore,
+        isMultiplayer,
+        roomId,
+        holdsX,
+        oEmpty,
+      }),
+    [canResetScore, hasMoves, holdsX, isMultiplayer, oEmpty, roomId]
   );
+  const agentInviteText = useMemo(
+    () =>
+      actionState.canAgentInvite ? buildAgentInvite({ gameId, roomId }) : "",
+    [actionState.canAgentInvite, gameId, roomId]
+  );
+
+  const handleAgentInvite = useCallback(async () => {
+    tally("cc", "agent_invite");
+    markAgentInvite(roomId);
+    const text = buildAgentInvite({ gameId, roomId });
+    window.clearTimeout(agentCopyTimerRef.current);
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setAgentCopied(false);
+      setAgentCopyFailed(true);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setAgentCopyFailed(false);
+      setAgentCopied(true);
+      agentCopyTimerRef.current = window.setTimeout(() => {
+        setAgentCopied(false);
+      }, 2000);
+    } catch {
+      setAgentCopied(false);
+      setAgentCopyFailed(true);
+    }
+  }, [gameId, roomId]);
+
   const actions = useMemo(
     () =>
       getMatchActions(
         actionState,
         {
+          onAgentInvite: handleAgentInvite,
           onCreateMatch,
           onFindMatch,
           onLeaveRoom,
@@ -93,11 +140,13 @@ const MatchActionBar = ({
           onResetScores,
           onShare: share,
         },
-        { copied, online }
+        { copied, agentCopied, online }
       ),
     [
       actionState,
+      agentCopied,
       copied,
+      handleAgentInvite,
       onCreateMatch,
       onFindMatch,
       onLeaveRoom,
@@ -111,6 +160,13 @@ const MatchActionBar = ({
     () => splitMatchActionsForLayout(actions, actionState, { compact: isCompact }),
     [actionState, actions, isCompact]
   );
+
+  useEffect(() => () => window.clearTimeout(agentCopyTimerRef.current), []);
+
+  useEffect(() => {
+    setAgentCopied(false);
+    setAgentCopyFailed(false);
+  }, [actionState.canAgentInvite, roomId]);
 
   useEffect(() => {
     setIsOverflowOpen(false);
@@ -177,12 +233,27 @@ const MatchActionBar = ({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-4 bottom-5 z-30 flex justify-center sm:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-5 z-30 flex flex-col items-center gap-2 sm:bottom-6"
       data-tour="menu"
       data-state={actionState.key}
       aria-label="Match actions"
     >
-      <div className="pointer-events-auto relative flex max-w-full items-center justify-center gap-3 px-1 py-1 sm:gap-4">
+      {agentCopyFailed && actionState.canAgentInvite && (
+        <div className="pointer-events-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-foreground/10 bg-background/95 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.22)] backdrop-blur-xl dark:shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+          <p className="mb-1.5 text-xs font-medium text-foreground">
+            Copy failed: select the text
+          </p>
+          <textarea
+            readOnly
+            aria-label="Invite text for an AI agent"
+            value={agentInviteText}
+            rows={4}
+            onFocus={(e) => e.target.select()}
+            className="block w-full resize-none rounded-lg border border-foreground/20 bg-transparent p-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+          />
+        </div>
+      )}
+      <div className="pointer-events-auto relative flex max-w-full flex-wrap items-center justify-center gap-3 px-1 py-1 sm:gap-4">
         {visibleActions.map((action) => (
           <ActionButton
             key={action.key}
