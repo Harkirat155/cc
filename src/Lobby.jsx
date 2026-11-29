@@ -151,6 +151,7 @@ const Lobby = () => {
           onFriend={handlePlayFriend}
           online={online}
           friendError={friendError}
+          ownRoomId={roomId}
         />
       </main>
     </div>

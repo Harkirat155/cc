@@ -244,6 +244,25 @@ describe("Lobby alone actions", () => {
     await act(async () => { fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Play the computer" })); });
     expect(screen.getByTestId("where").textContent).toBe("/?game=connect4");
   });
+
+  it("does not offer own waiting room via Lobby (roomId excluded)", async () => {
+    mockHookState = { ...mockHookState, roomId: "MINE", isInLobby: true, lobbyQueue: [ME] };
+    window.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ games: [], open: [
+      { roomId: "MINE", gameId: "connect4", name: "Host", since: 500 },
+      { roomId: "THEIRS", gameId: "connect4", name: "Host", since: 1000 },
+    ] }) }));
+    try {
+      render(lobbyEl());
+      act(() => { jest.advanceTimersByTime(10000); });
+      await act(async () => { await Promise.resolve(); });
+      const link = screen.getByRole("link", { name: /Join waiting room/i });
+      expect(link.getAttribute("href")).toBe("/room/THEIRS");
+      const allLinks = screen.getAllByRole("link", { name: /Join waiting room/i });
+      expect(allLinks.some((e) => e.getAttribute("href") === "/room/MINE")).toBe(false);
+    } finally {
+      delete window.fetch;
+    }
+  });
 });
 
 describe("LobbyView join waiting room (item 14)", () => {
