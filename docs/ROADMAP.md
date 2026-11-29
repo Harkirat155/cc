@@ -79,8 +79,8 @@ VALUES: A modern real-time board-game app where humans and LLM/coding agents joi
 - **Play the computer from an empty room (item 11, built; exploit).** Seen by: a host alone in a room (X seated, O empty, no moves).
   Changes: `src/utils/matchActions.js`, `src/components/MatchActionBar.jsx` and `src/Game.jsx` show "Play the computer" beside
   "Share Room" (in "More" on compact screens; works offline); pressing it leaves the room and starts the computer on `/` at the
-  saved level. Data: tally `cc` `room_computer`, once per press. Kill rule: 4 weeks from deploy day, if `room_computer` is under
-  5% of `room_create_*` (or zero in 2 weeks), remove it.
+  saved level. Data: tally `cc` `room_computer`, once per press. Kill rule: by 2026-12-27 (4 weeks from deploy), if `room_computer` is 0 while
+  `room_create_*` is at least 5, remove the button. Loop QA walks inflate both; judge only on days with no loop walk, or after item (b).
 
 ## Next
 
