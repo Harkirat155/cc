@@ -13,6 +13,7 @@ One Connect Four puzzle a day, the same for everyone. New puzzle at 00:00 UTC. T
 
 ## Generator (`shared/daily.js`)
 Pure functions. The UTC date seeds a PRNG (FNV-1a into mulberry32), which picks N and plays 6 to 19 random legal plies. An exact solver (`canWin`) keeps the position only if the side to move forces a win within N moves and not within N-1. Otherwise the next random attempt is tried (cap 20000, then throws). No server, nothing precomputed. Measured on 30 consecutive dates: max 5.3 ms, mean 1.3 ms.
+Checkers generator: worst of 1095 Checkers days is 8.6 ms and 5429 rules calls; the test caps it at 10000 calls.
 
 The defender (`defenderReply`) takes a win if it has one, else any reply that escapes the forced win, else resists as long as possible.
 

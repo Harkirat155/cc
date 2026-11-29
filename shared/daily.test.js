@@ -225,13 +225,16 @@ describe('checkers days', () => {
     expect(span.filter((d) => gameForDate(d) === 'checkers')).toHaveLength(15);
   });
 
-  test('60 consecutive Checkers days each have a stable puzzle that is a forced win in exactly n, quickly', () => {
+  test('60 consecutive Checkers days each have a stable puzzle that is a forced win in exactly n, within a fixed search budget', () => {
     const ns = new Set();
     for (const d of checkersDays) {
       expect(gameForDate(d)).toBe('checkers');
-      const t0 = Date.now();
+      const work = jest.spyOn(checkers, 'getLegalMoves');
       const p = checkersPuzzleForDate(d);
-      expect(Date.now() - t0).toBeLessThan(200);
+      const calls = work.mock.calls.length;
+      work.mockRestore();
+      expect(calls).toBeGreaterThan(0); // the spy sees the search
+      expect(calls).toBeLessThan(10000); // worst of 1095 Checkers days is 5429 calls, 8.6 ms
       expect(checkersPuzzleForDate(d)).toEqual(p);
       ns.add(p.n);
       expect([2, 3]).toContain(p.n);
