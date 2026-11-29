@@ -107,3 +107,5 @@ The site sends anonymous counts to [tally](https://tally.harkirat-hira.workers.d
 ```sh
 curl -s 'https://tally.harkirat-hira.workers.dev/stats?p=cc&days=7'
 ```
+
+QA and loop walks: open the site with `?qa=1` once per profile before tapping; the client sets a sticky `tally:qa` localStorage flag so `tally()` sends no beacons. Use `?qa=0` to clear it. Gameplay is unchanged.
