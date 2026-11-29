@@ -154,7 +154,7 @@ function PlayNow({ game }) {
     return () => { live = false; };
   }, [game]);
   return (
-    <Link to={seat ? `/room/${encodeURIComponent(seat)}` : "/lobby"} onClick={() => tally("cc", evt("daily_play", game))} className="rounded-full border border-foreground/20 px-3 py-1.5 text-sm font-medium">
+    <Link to={seat ? `/room/${encodeURIComponent(seat)}` : game === "ttt" ? "/lobby" : `/lobby?game=${encodeURIComponent(game)}`} onClick={() => tally("cc", evt("daily_play", game))} className="rounded-full border border-foreground/20 px-3 py-1.5 text-sm font-medium">
       Play someone now
     </Link>
   );
