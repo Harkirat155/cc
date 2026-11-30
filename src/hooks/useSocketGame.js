@@ -134,6 +134,8 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
   const recordMoveRef = useRef(null); // Ref to latest recordMove function
   const resetHistoryRef = useRef(null); // Ref to latest resetHistory function
   const gameIdRef = useRef(gameState.gameId || DEFAULT_GAME_ID);
+  const undoStackRef = useRef([]);
+  const [undoVersion, setUndoVersion] = useState(0);
 
   // Use extracted hooks
   const { displayName, updateDisplayName: baseUpdateDisplayName } = useDisplayName();
@@ -147,6 +149,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
     resetHistory,
     jumpTo,
     resumeLatest,
+    truncateLastTwo,
   } = useGameHistory(() => buildInitialLocalState().board);
 
   // Keep recordMoveRef updated with latest function
@@ -163,6 +166,24 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
   }, [gameState.gameId]);
 
   const isMultiplayer = !!roomId;
+
+  useEffect(() => {
+    if (moveHistory.length === 1) {
+      if (undoStackRef.current.length > 0) {
+        undoStackRef.current = [];
+        setUndoVersion((v) => v + 1);
+      }
+    }
+  }, [moveHistory.length]);
+
+  useEffect(() => {
+    if (roomId || botSlot === null || gameState.winner || !gameState.__internal) return;
+    if (gameState.turnSlot === botSlot) return;
+    const top = undoStackRef.current[undoStackRef.current.length - 1];
+    if (top && top.historyLength === moveHistory.length) return;
+    undoStackRef.current.push({ internal: gameState.__internal, historyLength: moveHistory.length });
+    setUndoVersion((v) => v + 1);
+  }, [gameState, moveHistory.length, botSlot, roomId]);
 
   // Register socket event handlers (using extracted handler creators - Dependency Inversion)
   const registerHandlers = useCallback((socket) => {
@@ -540,6 +561,25 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
     return () => clearTimeout(timer);
   }, [isMultiplayer, botSlot, botLevel, gameState, recordMove]);
 
+  const canTakeBack = !roomId && botSlot !== null && !gameState.winner && gameState.turnSlot !== botSlot && undoVersion >= 0 && undoStackRef.current.length >= 2 && undoStackRef.current[undoStackRef.current.length - 1]?.historyLength === moveHistory.length;
+
+  const takeBack = useCallback(() => {
+    if (roomId || botSlot === null || gameState.winner || gameState.turnSlot === botSlot) return;
+    const stack = undoStackRef.current;
+    if (stack.length < 2) return;
+    const top = stack[stack.length - 1];
+    if (!top || top.historyLength !== moveHistory.length) return;
+    stack.pop();
+    const prevEntry = stack[stack.length - 1];
+    if (!prevEntry) return;
+    const currentScores = gameState.__internal?.scores || gameState.scores || [0, 0];
+    const restoredInternal = { ...prevEntry.internal, scores: [...currentScores] };
+    truncateLastTwo();
+    setSelection(null);
+    setGameState(toLegacyLocalShape(restoredInternal, gameState.gameId || DEFAULT_GAME_ID));
+    setUndoVersion((v) => v + 1);
+  }, [roomId, botSlot, gameState, moveHistory.length, truncateLastTwo]);
+
   const resetGame = useCallback(() => {
     finalizeCurrentGame(gameState.winner);
     const freshBoard = createInitialBoardForGame(gameState.gameId || DEFAULT_GAME_ID);
@@ -734,6 +774,8 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
     leaveRoom,
     jumpTo,
     resumeLatest,
+    canTakeBack,
+    takeBack,
     // Connection state
     connectionState,
     // Lobby methods
