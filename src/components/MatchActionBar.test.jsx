@@ -414,4 +414,22 @@ describe("MatchActionBar", () => {
     }
     expect(onComputer).toHaveBeenCalledTimes(3);
   });
+
+  test("shows Undo only when canTakeBack, and a press calls onTakeBack and tallies cc undo_computer once", () => {
+    const onTakeBack = jest.fn();
+    renderActionBar({ canTakeBack: true, onTakeBack });
+
+    const btn = screen.getByRole("button", { name: "Undo" });
+    fireEvent.click(btn);
+
+    expect(onTakeBack).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledWith("cc", "undo_computer");
+  });
+
+  test("hides Undo when canTakeBack is false", () => {
+    renderActionBar({ canTakeBack: false, onTakeBack: jest.fn() });
+
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  });
 });
