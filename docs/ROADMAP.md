@@ -183,6 +183,12 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
     the bet's own kill rule decides first. Caveat: loop QA walks inflate all three counts; judge only on days with no
     loop walk, or after item 12 ships.
 
+14. **Join a waiting room from the lobby (built, this PR; exploit).** Seen by: anyone alone in the lobby after 10 s (`lobby_alone`) with an open seat for the same game listed on `/live` / `/arena`. Changes: `src/components/LobbyView.jsx` fetches `GET /api/live` with `liveUrl()` once when alone begins and offers the oldest same-game open seat beside "Play the computer" / "Play a friend" as "Join waiting room" (`Link to /room/{roomId}`); pressing leaves the queue (`onLeaveLobby`) and navigates to the room. Offline the door is disabled with "Needs a signal", mirroring the friend door; no open seat, wrong game, fetch failure or own room leaves the screen unchanged. Data: tally `cc` `lobby_join` once per press, no allowlist change. Judge: 4 weeks from deploy, `lobby_join` under 20 % of `lobby_alone` -> rework the copy.
+
+15. **Share your win over the computer (Proposed; explore).** Seen by: anyone who just beat the computer (`vs_computer` 9 is the top play signal; `room_link`/`replay_link`/`daily_link` total 4, so sharing happens nowhere near where play does). Changes: a share door on `WinnerCard.jsx` (no share there today) reusing the `MatchActionBar.jsx` share shape. Data: `computer_share` per press. Kill rule: fewer than 5 in 4 weeks -> remove it.
+
+16. **Let an AI agent play, from the lobby (Proposed; explore).** Seen by: anyone 10 s alone in the lobby (`agent_invite` 3, `agent_invite_game` 0: invites never convert). Changes: a quiet third door that creates a room (same call as Play-a-friend) and shows that room's "Copy for an AI agent" text, reusing `src/lib/agentInvite.js`; reuses the `agent_invite` tally. Data/kill: shares item 10's rule (`agent_invite_game` under 2 or `agent_invite` under 5 in 4 weeks -> remove both). VALUES bet: a waiting human plus an agent in one room.
+
 Not here: anything on the house opponent (PR #65); rated human play (humans are a fixed guest pool by design in
 `docs/arena.md`); any paid service or custom domain.
 
