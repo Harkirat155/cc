@@ -152,9 +152,8 @@ it("offers an easier level after losing to the computer", () => {
   expect(beacons()).toEqual(["end_easier"]);
 });
 
-it("offers no level door on a draw, at the end of the range, or for two humans", () => {
+it("offers no level door at the end of the range, or for two humans", () => {
   const cases = [
-    { winner: "draw", winnerSlot: "draw", opponent: { mode: "computer", level: "medium", humanSlot: 0 } },
     { winner: "O", winnerSlot: "1", playerInfo: [{ label: "X" }, { label: "O" }], opponent: { mode: "computer", level: "hard", humanSlot: 1 } },
     { winner: "O", winnerSlot: 1, opponent: { mode: "computer", level: "easy", humanSlot: 0 } },
     { winner: "X", winnerSlot: 0, opponent: { mode: "human", level: "medium", humanSlot: 0 } },
@@ -165,6 +164,56 @@ it("offers no level door on a draw, at the end of the range, or for two humans",
     expect(noLevelDoor()).toBeNull();
     unmount();
   }
+});
+
+it("offers a harder level on a draw below hard", () => {
+  const onLevel = jest.fn();
+  const { unmount } = show({
+    winner: "draw",
+    winnerSlot: "draw",
+    opponent: { mode: "computer", level: "easy", humanSlot: 0 },
+    onLevel,
+  });
+  expect(beacons()).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Try Medium" }));
+  expect(onLevel).toHaveBeenCalledWith("medium");
+  expect(beacons()).toEqual(["end_draw"]);
+  unmount();
+
+  window.navigator.sendBeacon.mockClear();
+  const onLevel2 = jest.fn();
+  show({
+    winner: "draw",
+    winnerSlot: "draw",
+    opponent: { mode: "computer", level: "easy", humanSlot: 1 },
+    onLevel: onLevel2,
+  });
+  expect(beacons()).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Try Medium" }));
+  expect(onLevel2).toHaveBeenCalledWith("medium");
+  expect(beacons()).toEqual(["end_draw"]);
+});
+
+it("offers Try Hard on a draw at medium and no door on hard", () => {
+  const onLevel = jest.fn();
+  const { unmount } = show({
+    winner: "draw",
+    winnerSlot: "draw",
+    opponent: { mode: "computer", level: "medium", humanSlot: 0 },
+    onLevel,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try Hard" }));
+  expect(onLevel).toHaveBeenCalledWith("hard");
+  unmount();
+
+  window.navigator.sendBeacon.mockClear();
+  show({
+    winner: "draw",
+    winnerSlot: "draw",
+    opponent: { mode: "computer", level: "hard", humanSlot: 0 },
+    onLevel: jest.fn(),
+  });
+  expect(noLevelDoor()).toBeNull();
 });
 
 it("level door works offline", () => {

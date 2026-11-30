@@ -47,6 +47,12 @@ const WinnerCard = ({
       : -1;
   const nextLevel =
     levelIndex >= 0 ? LEVELS[levelIndex + (humanWon ? 1 : -1)] : null;
+  const drawIndex =
+    isDraw && !isMultiplayer && opponent?.mode === "computer" && onLevel
+      ? LEVELS.indexOf(opponent.level)
+      : -1;
+  const nextDrawLevel =
+    drawIndex >= 0 && drawIndex < LEVELS.length - 1 ? LEVELS[drawIndex + 1] : null;
 
   if (!isVisible) return null;
 
@@ -119,6 +125,18 @@ const WinnerCard = ({
           }}
         >
           Try {nextLevel[0].toUpperCase() + nextLevel.slice(1)}
+        </button>
+      )}
+      {nextDrawLevel && (
+        <button
+          type="button"
+          className={`${DOOR} underline underline-offset-4`}
+          onClick={() => {
+            tally("cc", "end_draw");
+            onLevel(nextDrawLevel);
+          }}
+        >
+          Try {nextDrawLevel[0].toUpperCase() + nextDrawLevel.slice(1)}
         </button>
       )}
     </div>
