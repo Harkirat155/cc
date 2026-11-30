@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw.js";
 import useOnline from "../hooks/useOnline";
@@ -47,6 +47,55 @@ const WinnerCard = ({
       : -1;
   const nextLevel =
     levelIndex >= 0 ? LEVELS[levelIndex + (humanWon ? 1 : -1)] : null;
+  const [shareCopied, setShareCopied] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const shareTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    },
+    []
+  );
+
+  const buildShareText = () => {
+    const names = { ttt: "Tic-Tac-Toe", connect4: "Connect Four", checkers: "Checkers", five: "Five in a Row" };
+    const name = names[gameId] || "Tic-Tac-Toe";
+    const rawLevel = opponent?.level || "";
+    const level = rawLevel ? rawLevel[0].toUpperCase() + rawLevel.slice(1) : rawLevel;
+    const url = new window.URL(import.meta.env.BASE_URL, window.location.origin).href;
+    return `${name} — I beat the computer on ${level}. Play: ${url}`;
+  };
+
+  const handleShare = async () => {
+    const text = buildShareText();
+    tally("cc", "computer_share");
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+    setShareCopied(false);
+    setShareFailed(false);
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch { // fall through to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareCopied(true);
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareCopied(false);
+        shareTimerRef.current = null;
+      }, 2000);
+    } catch {
+      setShareFailed(true);
+    }
+  };
+
+  const canShare = !isMultiplayer && !isDraw && opponent?.mode === "computer" && slot === opponent?.humanSlot;
 
   if (!isVisible) return null;
 
@@ -119,6 +168,15 @@ const WinnerCard = ({
           }}
         >
           Try {nextLevel[0].toUpperCase() + nextLevel.slice(1)}
+        </button>
+      )}
+      {canShare && (
+        <button
+          type="button"
+          className={`${DOOR} underline underline-offset-4`}
+          onClick={handleShare}
+        >
+          {shareCopied ? "Copied" : shareFailed ? "Copy failed" : "Share win"}
         </button>
       )}
     </div>
