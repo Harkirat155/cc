@@ -170,7 +170,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
    `agent_invite` per press and `agent_invite_game` when a game finishes in a room where it was pressed this session. Kill
    rule: 4 weeks from deploy day, `agent_invite_game` under 2 or `agent_invite` under 5: remove it.
 
-12. **Tell loop traffic from people (unbuilt).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
+12. **Tell loop traffic from people (live 2026-11-30, PR #130, Pages 46324449477; exploit).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
     or `localStorage` opt-out that QA/loop walks set so `tally` counts only people. Data: judge by `visitor` per day and
     `lobby_alone` vs `lobby_computer`.
 
@@ -183,7 +183,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
     the bet's own kill rule decides first. Caveat: loop QA walks inflate all three counts; judge only on days with no
     loop walk, or after item 12 ships.
 
-14. **Join a waiting room from the lobby (built, this PR; exploit).** Seen by: anyone alone in the lobby after 10 s (`lobby_alone`) with an open seat for the same game listed on `/live` / `/arena`. Changes: `src/components/LobbyView.jsx` fetches `GET /api/live` with `liveUrl()` once when alone begins and offers the oldest same-game open seat beside "Play the computer" / "Play a friend" as "Join waiting room" (`Link to /room/{roomId}`); pressing leaves the queue (`onLeaveLobby`) and navigates to the room. Offline the door is disabled with "Needs a signal", mirroring the friend door; no open seat, wrong game, fetch failure or own room leaves the screen unchanged. Data: tally `cc` `lobby_join` once per press, no allowlist change. Judge: 4 weeks from deploy, `lobby_join` under 20 % of `lobby_alone` -> rework the copy.
+14. **Join a waiting room from the lobby (live 2026-11-30, PR #131 merge 90fadd9, Pages 46327625261; exploit).** Seen by: anyone alone in the lobby after 10 s (`lobby_alone`) with an open seat for the same game listed on `/live` / `/arena`. Changes: `src/components/LobbyView.jsx` fetches `GET /api/live` with `liveUrl()` once when alone begins and offers the oldest same-game open seat beside "Play the computer" / "Play a friend" as "Join waiting room" (`Link to /room/{roomId}`); pressing leaves the queue (`onLeaveLobby`) and navigates to the room. Offline the door is disabled with "Needs a signal", mirroring the friend door; no open seat, wrong game, fetch failure or own room leaves the screen unchanged. Data: tally `cc` `lobby_join` once per press, no allowlist change. Judge: 4 weeks from deploy, `lobby_join` under 20 % of `lobby_alone` -> rework the copy.
 
 15. **Share your win over the computer (Proposed; explore).** Seen by: anyone who just beat the computer (`vs_computer` 9 is the top play signal; `room_link`/`replay_link`/`daily_link` total 4, so sharing happens nowhere near where play does). Changes: a share door on `WinnerCard.jsx` (no share there today) reusing the `MatchActionBar.jsx` share shape. Data: `computer_share` per press. Kill rule: fewer than 5 in 4 weeks -> remove it.
 
