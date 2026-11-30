@@ -55,7 +55,7 @@ const LobbyView = ({
   }, [onFriend]);
 
   const handleAgent = useCallback(() => {
-    tally('cc', 'agent_invite');
+    tally('cc', 'lobby_agent');
     onAgent?.();
   }, [onAgent]);
 
@@ -279,7 +279,7 @@ const LobbyView = ({
                       onClick={handleAgent}
                       className="min-h-[44px] w-full disabled:opacity-100"
                     >
-                      <span className={!online ? 'opacity-50' : undefined}>Copy for an AI agent</span>
+                      <span className={!online ? 'opacity-50' : undefined}>Invite an AI agent</span>
                     </Button>
                     {!online && (
                       <span id={agentHintId} className="text-xs text-foreground">

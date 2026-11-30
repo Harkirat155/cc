@@ -149,23 +149,25 @@ describe("LobbyView alone fallback", () => {
     expect(screen.getByRole("button", { name: "Play the computer" }).disabled).toBe(false);
   });
 
-  it("renders the Copy for an AI agent door at alone 10s and tallies agent_invite on press", () => {
+  it("renders the Invite an AI agent door at alone 10s and tallies lobby_agent on press", () => {
     const onAgent = jest.fn();
     render(viewEl({ onAgent }));
     act(() => { jest.advanceTimersByTime(10000); });
 
-    const agentBtn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    const agentBtn = screen.getByRole("button", { name: "Invite an AI agent" });
     expect(agentBtn).toBeTruthy();
     fireEvent.click(agentBtn);
     expect(onAgent).toHaveBeenCalledTimes(1);
-    expect(tally).toHaveBeenCalledWith("cc", "agent_invite");
+    const lobbyAgentCalls = tally.mock.calls.filter((c) => c[1] === "lobby_agent");
+    expect(lobbyAgentCalls).toHaveLength(1);
+    expect(tally.mock.calls.filter((c) => c[1] === "agent_invite")).toHaveLength(0);
   });
 
-  it("disables the Copy for an AI agent door with Needs a signal when offline and keeps the friend hint", () => {
+  it("disables the Invite an AI agent door with Needs a signal when offline and keeps the friend hint", () => {
     render(viewEl({ online: false }));
     act(() => { jest.advanceTimersByTime(10000); });
 
-    const agentBtn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    const agentBtn = screen.getByRole("button", { name: "Invite an AI agent" });
     expect(agentBtn.disabled).toBe(true);
     expect(agentBtn).toHaveAccessibleDescription("Needs a signal");
     expect(within(agentBtn.closest("div")).getByText("Needs a signal")).toHaveClass("text-foreground");
@@ -230,24 +232,24 @@ describe("Lobby alone actions", () => {
     expect(screen.getByRole("alert").textContent).toBe("Could not make a room. Try again.");
   });
 
-  it("Copy for an AI agent calls leaveLobby then createRoom('connect4'), same order as Play a friend", async () => {
+  it("Invite an AI agent calls leaveLobby then createRoom('connect4'), same order as Play a friend", async () => {
     const order = [];
     mockHookState.leaveLobby.mockImplementation(() => { order.push("leaveLobby"); return Promise.resolve(); });
     mockHookState.createRoom.mockImplementation((g) => { order.push(`createRoom:${g}`); });
     render(lobbyEl());
     act(() => { jest.advanceTimersByTime(10000); });
 
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Invite an AI agent" })); });
     expect(order).toEqual(["leaveLobby", "createRoom:connect4"]);
   });
 
-  it("Copy for an AI agent marks the room after roomId arrives, without a clipboard write from the lobby", async () => {
+  it("Invite an AI agent marks the room after roomId arrives, without a clipboard write from the lobby", async () => {
     const writeText = jest.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     const { rerender } = render(lobbyEl());
     act(() => { jest.advanceTimersByTime(10000); });
 
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Invite an AI agent" })); });
     expect(mockHookState.leaveLobby).toHaveBeenCalledTimes(1);
     expect(mockHookState.createRoom).toHaveBeenCalledWith("connect4");
 
@@ -263,7 +265,7 @@ describe("Lobby alone actions", () => {
     const { rerender } = render(lobbyEl());
     act(() => { jest.advanceTimersByTime(10000); });
 
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Invite an AI agent" })); });
     expect(window.sessionStorage.getItem("agentInvite:OLDROOM")).toBeNull();
 
     mockHookState = { ...mockHookState, roomId: "NEWROOM" };
