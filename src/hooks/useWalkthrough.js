@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { tally } from "../lib/tally";
 
 const STORAGE_KEY = "crisscross_walkthrough_seen_v1";
 
@@ -33,29 +34,23 @@ const clearSeen = () => {
 
 export default function useWalkthrough() {
   const [run, setRun] = useState(false);
-  const [initialised, setInitialised] = useState(false);
   const delayedStart = useRef(null);
 
   useEffect(() => {
-    if (initialised) return undefined;
-    setInitialised(true);
-
     if (readSeenFlag()) {
       return undefined;
     }
-
     delayedStart.current = window.setTimeout(() => {
       setRun(true);
       delayedStart.current = null;
     }, 800);
-
     return () => {
       if (delayedStart.current) {
         window.clearTimeout(delayedStart.current);
         delayedStart.current = null;
       }
     };
-  }, [initialised]);
+  }, []);
 
   useEffect(() => () => {
     if (delayedStart.current) {
@@ -64,9 +59,13 @@ export default function useWalkthrough() {
   }, []);
 
   const handleCallback = useCallback((data) => {
-    const { status, type } = data;
+    const { status, type, step } = data;
     if (type === "tour:start") {
       return;
+    }
+
+    if (type === "step:before" && step?.target === '[data-tour="opponent"]') {
+      tally("cc", "tour_computer");
     }
 
     if (status === "finished" || status === "skipped") {
@@ -108,7 +107,7 @@ export default function useWalkthrough() {
         target: '[data-tour="menu"]',
         title: "Quick Actions Menu",
         content:
-          "Use the floating menu to start new games, reset scores, find random opponents, create/share rooms, or leave multiplayer sessions. Click 'Find Match' to join the matchmaking queue!",
+          "Use the floating menu to start new games, reset scores, find random opponents, create/share rooms, or leave multiplayer sessions. Click 'Find Match' to try the matchmaking queue. The queue may be empty; if it is, play the computer instead.",
         placement: "top",
       },
       {
@@ -116,6 +115,13 @@ export default function useWalkthrough() {
         title: "Side Panels & Shortcuts",
         content:
           "View connected players and spectators, or dive into move history for time-travel debugging. Pro tip: Press ESC to close modals, Enter to confirm actions!",
+        placement: "bottom",
+      },
+      {
+        target: '[data-tour="opponent"]',
+        title: "Play the computer",
+        content:
+          "Want a game with no one waiting? Choose Computer, then pick Easy, Medium or Hard. Start on Easy and work up.",
         placement: "bottom",
       },
     ],

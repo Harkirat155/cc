@@ -27,7 +27,7 @@ const Segmented = ({ label, options, value, onChange }) => (
 );
 
 const OpponentControl = ({ opponent, onChange }) => (
-  <div className="flex flex-wrap items-center justify-center gap-2" data-testid="opponent-control">
+  <div className="flex flex-wrap items-center justify-center gap-2" data-testid="opponent-control" data-tour="opponent">
     <Segmented
       label="Opponent"
       options={[["human", "Human"], ["computer", "Computer"]]}
