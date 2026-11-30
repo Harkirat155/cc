@@ -72,6 +72,8 @@ const MatchActionBar = ({
   onFindMatch,
   onLeaveRoom,
   onComputer,
+  canTakeBack,
+  onTakeBack,
 }) => {
   const online = useOnline();
   const baseId = useId();
@@ -127,6 +129,11 @@ const MatchActionBar = ({
       setAgentCopyFailed(true);
     }
   }, [gameId, roomId]);
+
+  const handleUndo = useCallback(() => {
+    tally("cc", "undo_computer");
+    onTakeBack?.();
+  }, [onTakeBack]);
 
   const handleComputer = useCallback(() => {
     tally("cc", "room_computer");
@@ -237,7 +244,7 @@ const MatchActionBar = ({
     </>
   );
 
-  if (actions.length === 0) return null;
+  if (actions.length === 0 && !canTakeBack) return null;
 
   return (
     <div
@@ -262,6 +269,11 @@ const MatchActionBar = ({
         </div>
       )}
       <div className="pointer-events-auto relative flex max-w-full flex-wrap items-center justify-center gap-3 px-1 py-1 sm:gap-4">
+        {canTakeBack && (
+          <ActionButton variant="ghost" onClick={handleUndo} aria-label="Undo">
+            Undo
+          </ActionButton>
+        )}
         {visibleActions.map((action) => (
           <ActionButton
             key={action.key}
