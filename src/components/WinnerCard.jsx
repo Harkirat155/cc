@@ -96,6 +96,12 @@ const WinnerCard = ({
   };
 
   const canShare = !isMultiplayer && !isDraw && opponent?.mode === "computer" && slot === opponent?.humanSlot;
+  const drawIndex =
+    isDraw && !isMultiplayer && opponent?.mode === "computer" && onLevel
+      ? LEVELS.indexOf(opponent.level)
+      : -1;
+  const nextDrawLevel =
+    drawIndex >= 0 && drawIndex < LEVELS.length - 1 ? LEVELS[drawIndex + 1] : null;
 
   if (!isVisible) return null;
 
@@ -177,6 +183,18 @@ const WinnerCard = ({
           onClick={handleShare}
         >
           {shareCopied ? "Copied" : shareFailed ? "Copy failed" : "Share win"}
+        </button>
+      )}
+      {nextDrawLevel && (
+        <button
+          type="button"
+          className={`${DOOR} underline underline-offset-4`}
+          onClick={() => {
+            tally("cc", "end_draw");
+            onLevel(nextDrawLevel);
+          }}
+        >
+          Try {nextDrawLevel[0].toUpperCase() + nextDrawLevel.slice(1)}
         </button>
       )}
     </div>
