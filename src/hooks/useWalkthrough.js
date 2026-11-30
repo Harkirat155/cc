@@ -34,29 +34,23 @@ const clearSeen = () => {
 
 export default function useWalkthrough() {
   const [run, setRun] = useState(false);
-  const [initialised, setInitialised] = useState(false);
   const delayedStart = useRef(null);
 
   useEffect(() => {
-    if (initialised) return undefined;
-    setInitialised(true);
-
     if (readSeenFlag()) {
       return undefined;
     }
-
     delayedStart.current = window.setTimeout(() => {
       setRun(true);
       delayedStart.current = null;
     }, 800);
-
     return () => {
       if (delayedStart.current) {
         window.clearTimeout(delayedStart.current);
         delayedStart.current = null;
       }
     };
-  }, [initialised]);
+  }, []);
 
   useEffect(() => () => {
     if (delayedStart.current) {

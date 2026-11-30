@@ -102,3 +102,35 @@ describe("useWalkthrough tour steps", () => {
     expect(window.localStorage.getItem(SEEN_KEY)).toBeNull();
   });
 });
+
+describe("useWalkthrough auto-run on first visit", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("starts the tour 800 ms after mount when the seen flag is unset", () => {
+    const { result } = renderHook(() => useWalkthrough());
+    expect(result.current.run).toBe(false);
+    act(() => {
+      jest.advanceTimersByTime(799);
+    });
+    expect(result.current.run).toBe(false);
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(result.current.run).toBe(true);
+  });
+
+  test("never auto-runs when the seen flag is set", () => {
+    window.localStorage.setItem(SEEN_KEY, "1");
+    const { result } = renderHook(() => useWalkthrough());
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(result.current.run).toBe(false);
+  });
+});
