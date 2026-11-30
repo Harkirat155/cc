@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import LobbyView from "./LobbyView";
 import Lobby from "../Lobby";
 import { tally } from "../lib/tally";
+import { buildAgentInvite } from "../lib/agentInvite";
 
 jest.mock("../lib/tally", () => ({ tally: jest.fn() }));
 
@@ -144,9 +145,36 @@ describe("LobbyView alone fallback", () => {
     const friendBtn = screen.getByRole("button", { name: "Play a friend" });
     expect(friendBtn.disabled).toBe(true);
     expect(friendBtn).toHaveAccessibleDescription("Needs a signal");
-    expect(screen.getByText("Needs a signal")).toHaveClass("text-foreground");
+    expect(within(friendBtn.closest("div")).getByText("Needs a signal")).toHaveClass("text-foreground");
     expect(screen.getByText("Play a friend")).toHaveClass("opacity-50");
     expect(screen.getByRole("button", { name: "Play the computer" }).disabled).toBe(false);
+  });
+
+  it("renders the Copy for an AI agent door at alone 10s and tallies agent_invite on press", () => {
+    const onAgent = jest.fn();
+    render(viewEl({ onAgent }));
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    const agentBtn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    expect(agentBtn).toBeTruthy();
+    fireEvent.click(agentBtn);
+    expect(onAgent).toHaveBeenCalledTimes(1);
+    expect(tally).toHaveBeenCalledWith("cc", "agent_invite");
+  });
+
+  it("disables the Copy for an AI agent door with Needs a signal when offline and keeps the friend hint", () => {
+    render(viewEl({ online: false }));
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    const agentBtn = screen.getByRole("button", { name: "Copy for an AI agent" });
+    expect(agentBtn.disabled).toBe(true);
+    expect(agentBtn).toHaveAccessibleDescription("Needs a signal");
+    expect(within(agentBtn.closest("div")).getByText("Needs a signal")).toHaveClass("text-foreground");
+
+    const friendBtn = screen.getByRole("button", { name: "Play a friend" });
+    expect(friendBtn.disabled).toBe(true);
+    expect(friendBtn).toHaveAccessibleDescription("Needs a signal");
+    expect(within(friendBtn.closest("div")).getByText("Needs a signal")).toHaveClass("text-foreground");
   });
 
   it("shows friendError in an alert and keeps both buttons", () => {
@@ -201,6 +229,33 @@ describe("Lobby alone actions", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     act(() => { jest.advanceTimersByTime(8000); });
     expect(screen.getByRole("alert").textContent).toBe("Could not make a room. Try again.");
+  });
+
+  it("Copy for an AI agent calls leaveLobby then createRoom('connect4'), same order as Play a friend", async () => {
+    const order = [];
+    mockHookState.leaveLobby.mockImplementation(() => { order.push("leaveLobby"); return Promise.resolve(); });
+    mockHookState.createRoom.mockImplementation((g) => { order.push(`createRoom:${g}`); });
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    expect(order).toEqual(["leaveLobby", "createRoom:connect4"]);
+  });
+
+  it("Copy for an AI agent marks the room and copies the agent invite after roomId arrives", async () => {
+    const writeText = jest.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const { rerender } = render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    expect(mockHookState.leaveLobby).toHaveBeenCalledTimes(1);
+    expect(mockHookState.createRoom).toHaveBeenCalledWith("connect4");
+
+    mockHookState = { ...mockHookState, roomId: "NEWROOM" };
+    rerender(lobbyEl());
+    expect(window.sessionStorage.getItem("agentInvite:NEWROOM")).toBe("1");
+    expect(writeText).toHaveBeenCalledWith(buildAgentInvite({ gameId: "connect4", roomId: "NEWROOM" }));
   });
 
   it("Play the computer navigates to / for ttt and Play a friend does not auto-rejoin", async () => {

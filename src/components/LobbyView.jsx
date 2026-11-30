@@ -34,6 +34,7 @@ const LobbyView = ({
   preferredGameId = 'ttt',
   onComputer,
   onFriend,
+  onAgent,
   online = true,
   friendError = null,
   ownRoomId = undefined,
@@ -53,6 +54,11 @@ const LobbyView = ({
     onFriend?.();
   }, [onFriend]);
 
+  const handleAgent = useCallback(() => {
+    tally('cc', 'agent_invite');
+    onAgent?.();
+  }, [onAgent]);
+
   // Calculate user's position in queue
   const userPosition = lobbyQueue.findIndex(p => p.socketId === socketId);
 
@@ -64,6 +70,7 @@ const LobbyView = ({
   const [alone, setAlone] = useState(false);
   const aloneTallySentRef = useRef(false);
   const friendHintId = useId();
+  const agentHintId = useId();
   const joinHintId = useId();
   const [open, setOpen] = useState(null);
   const [openFailed, setOpenFailed] = useState(false);
@@ -260,6 +267,22 @@ const LobbyView = ({
                     </Button>
                     {!online && (
                       <span id={friendHintId} className="text-xs text-foreground">
+                        Needs a signal
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex w-full flex-col items-center gap-1 sm:flex-1">
+                    <Button
+                      variant="neutral"
+                      disabled={!online}
+                      aria-describedby={!online ? agentHintId : undefined}
+                      onClick={handleAgent}
+                      className="min-h-[44px] w-full disabled:opacity-100"
+                    >
+                      <span className={!online ? 'opacity-50' : undefined}>Copy for an AI agent</span>
+                    </Button>
+                    {!online && (
+                      <span id={agentHintId} className="text-xs text-foreground">
                         Needs a signal
                       </span>
                     )}

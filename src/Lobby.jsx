@@ -8,6 +8,7 @@ import useSocketGame from './hooks/useSocketGame';
 import '@shared/games/index.js';
 import { get as getGameRules } from '@shared/games/registry.js';
 import { getGamePalette } from './components/games/palette';
+import { buildAgentInvite, markAgentInvite } from './lib/agentInvite';
 
 /**
  * Lobby Page - Matchmaking lobby container
@@ -37,6 +38,7 @@ const Lobby = () => {
   const hasJoinedRef = useRef(false);
   const [friendError, setFriendError] = useState(null);
   const [friendAttempt, setFriendAttempt] = useState(0);
+  const [pendingAgentInvite, setPendingAgentInvite] = useState(false);
   const friendBaselineMsgRef = useRef(message);
   const preferredGameId = useMemo(() => {
     const requested = searchParams.get('game') || gameState?.gameId || 'ttt';
@@ -106,19 +108,33 @@ const Lobby = () => {
     ) {
       setFriendError('Could not make a room. Try again.');
       setFriendAttempt(0);
+      setPendingAgentInvite(false);
       return undefined;
     }
     const timer = window.setTimeout(() => {
       setFriendError('Could not make a room. Try again.');
       setFriendAttempt(0);
+      setPendingAgentInvite(false);
     }, 8000);
     return () => window.clearTimeout(timer);
   }, [friendAttempt, message, roomId]);
+
+  useEffect(() => {
+    if (!pendingAgentInvite || !roomId) return undefined;
+    markAgentInvite(roomId);
+    try {
+      const text = buildAgentInvite({ gameId: preferredGameId, roomId });
+      navigator.clipboard?.writeText(text).catch(() => {});
+    } catch { /* ignore clipboard errors */ }
+    setPendingAgentInvite(false);
+    return undefined;
+  }, [pendingAgentInvite, roomId, preferredGameId]);
 
   const handlePlayComputer = useCallback(() => {
     hasJoinedRef.current = false;
     setFriendAttempt(0);
     setFriendError(null);
+    setPendingAgentInvite(false);
     leaveLobby(); // fire and forget: the local game never waits on the network
     setOpponent({ mode: 'computer' });
     navigate(preferredGameId === 'ttt' ? '/' : `/?game=${preferredGameId}`);
@@ -127,6 +143,17 @@ const Lobby = () => {
   const handlePlayFriend = useCallback(async () => {
     hasJoinedRef.current = true;
     setFriendError(null);
+    setPendingAgentInvite(false);
+    friendBaselineMsgRef.current = message;
+    setFriendAttempt((n) => n + 1);
+    await leaveLobby();
+    createRoom(preferredGameId);
+  }, [createRoom, leaveLobby, message, preferredGameId]);
+
+  const handlePlayAgent = useCallback(async () => {
+    hasJoinedRef.current = true;
+    setFriendError(null);
+    setPendingAgentInvite(true);
     friendBaselineMsgRef.current = message;
     setFriendAttempt((n) => n + 1);
     await leaveLobby();
@@ -158,6 +185,7 @@ const Lobby = () => {
           preferredGameId={preferredGameId}
           onComputer={handlePlayComputer}
           onFriend={handlePlayFriend}
+          onAgent={handlePlayAgent}
           online={online}
           friendError={friendError}
           ownRoomId={roomId}
