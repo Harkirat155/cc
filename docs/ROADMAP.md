@@ -170,7 +170,7 @@ little traffic no item rests on a usage count: 8 and 9 fix dead ends seen in wal
    `agent_invite` per press and `agent_invite_game` when a game finishes in a room where it was pressed this session. Kill
    rule: 4 weeks from deploy day, `agent_invite_game` under 2 or `agent_invite` under 5: remove it.
 
-12. **Tell loop traffic from people (live 2026-11-30, PR #130, Pages 46324449477; exploit).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
+12. **Tell loop traffic from people (live 2026-11-30, PR #130, Pages 46324449477; maint).** Seen by: anyone reading the progress board. Changes: a documented `?qa=1`
     or `localStorage` opt-out that QA/loop walks set so `tally` counts only people. Data: judge by `visitor` per day and
     `lobby_alone` vs `lobby_computer`.
 
