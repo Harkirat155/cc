@@ -276,7 +276,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
   }, []);
 
 
-  const createRoom = useCallback(async (gameId) => {
+  const createRoom = useCallback(async (gameId, opts) => {
     const currentDisplayName = getDisplayName();
 
     try {
@@ -284,6 +284,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
       const socket = await waitForConnection();
       const payload = { clientId: clientIdRef.current, displayName: currentDisplayName };
       if (gameId) payload.gameId = gameId;
+      if (opts?.listPublicly === true) payload.listPublicly = true;
       socket.emit("createRoom", payload, (resp) => {
         if (resp?.error) {
           setMessage(resp.error);
