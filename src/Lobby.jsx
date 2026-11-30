@@ -5,6 +5,7 @@ import NoSignal from './components/NoSignal';
 import useOnline from './hooks/useOnline';
 import useOpponent from './hooks/useOpponent';
 import useSocketGame from './hooks/useSocketGame';
+import { tally } from './lib/tally';
 import '@shared/games/index.js';
 import { get as getGameRules } from '@shared/games/registry.js';
 import { getGamePalette } from './components/games/palette';
@@ -130,7 +131,8 @@ const Lobby = () => {
     friendBaselineMsgRef.current = message;
     setFriendAttempt((n) => n + 1);
     await leaveLobby();
-    createRoom(preferredGameId);
+    tally('cc', 'lobby_public');
+    createRoom(preferredGameId, { listPublicly: true });
   }, [createRoom, leaveLobby, message, preferredGameId]);
 
   const glowClass = getGamePalette(preferredGameId).p1.glow;
@@ -147,6 +149,7 @@ const Lobby = () => {
       </div>
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 px-4 py-8">
         {!online && <NoSignal onPlay={handlePlayComputer}>The lobby needs a connection.</NoSignal>}
+        <p className="max-w-2xl text-center text-xs text-foreground/55">Play a friend here makes a public room. Players in Find Match can join too.</p>
         <LobbyView
           lobbyQueue={lobbyQueue}
           isInLobby={isInLobby}

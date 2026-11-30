@@ -485,3 +485,28 @@ describe("LobbyView join waiting room (item 14)", () => {
     expect(onJoinRoom).toHaveBeenCalledWith("THEIRS");
   });
 });
+
+describe("Lobby friend room is public (cc-room-reach)", () => {
+  it("Play a friend passes listPublicly:true to createRoom", async () => {
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Play a friend" })); });
+    expect(mockHookState.createRoom).toHaveBeenCalledWith("connect4", { listPublicly: true });
+  });
+
+  it("tallies lobby_public once per lobby public-create press", async () => {
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Play a friend" })); });
+    expect(tally.mock.calls.filter((c) => c[1] === "lobby_public")).toHaveLength(1);
+    expect(tally).toHaveBeenCalledWith("cc", "lobby_public");
+  });
+
+  it("says plainly that players in Find Match can join too", () => {
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+    expect(screen.getByText(/Find Match can join/)).toBeTruthy();
+  });
+});
