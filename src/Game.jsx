@@ -54,6 +54,8 @@ const Game = () => {
     displayedBoard,
     jumpTo,
     resumeLatest,
+    canTakeBack,
+    takeBack,
     message,
     roomId,
     player,
@@ -474,6 +476,8 @@ const Game = () => {
           await leaveRoom();
           navigate("/", { replace: true });
         }}
+        canTakeBack={canTakeBack}
+        onTakeBack={takeBack}
         onComputer={async () => {
           suppressAutoJoinRef.current = true;
           const gameId = gameState?.gameId || requestedGameId;
