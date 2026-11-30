@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import LobbyView from "./LobbyView";
 import Lobby from "../Lobby";
 import { tally } from "../lib/tally";
-import { buildAgentInvite } from "../lib/agentInvite";
 
 jest.mock("../lib/tally", () => ({ tally: jest.fn() }));
 
@@ -242,7 +241,7 @@ describe("Lobby alone actions", () => {
     expect(order).toEqual(["leaveLobby", "createRoom:connect4"]);
   });
 
-  it("Copy for an AI agent marks the room and copies the agent invite after roomId arrives", async () => {
+  it("Copy for an AI agent marks the room after roomId arrives, without a clipboard write from the lobby", async () => {
     const writeText = jest.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     const { rerender } = render(lobbyEl());
@@ -255,7 +254,22 @@ describe("Lobby alone actions", () => {
     mockHookState = { ...mockHookState, roomId: "NEWROOM" };
     rerender(lobbyEl());
     expect(window.sessionStorage.getItem("agentInvite:NEWROOM")).toBe("1");
-    expect(writeText).toHaveBeenCalledWith(buildAgentInvite({ gameId: "connect4", roomId: "NEWROOM" }));
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("stale roomId at click time does not consume the invite; the next room is marked", async () => {
+    window.sessionStorage.clear();
+    mockHookState = { ...mockHookState, roomId: "OLDROOM" };
+    const { rerender } = render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy for an AI agent" })); });
+    expect(window.sessionStorage.getItem("agentInvite:OLDROOM")).toBeNull();
+
+    mockHookState = { ...mockHookState, roomId: "NEWROOM" };
+    rerender(lobbyEl());
+    expect(window.sessionStorage.getItem("agentInvite:NEWROOM")).toBe("1");
+    expect(window.sessionStorage.getItem("agentInvite:OLDROOM")).toBeNull();
   });
 
   it("Play the computer navigates to / for ttt and Play a friend does not auto-rejoin", async () => {

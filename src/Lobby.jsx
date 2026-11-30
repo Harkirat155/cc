@@ -8,7 +8,7 @@ import useSocketGame from './hooks/useSocketGame';
 import '@shared/games/index.js';
 import { get as getGameRules } from '@shared/games/registry.js';
 import { getGamePalette } from './components/games/palette';
-import { buildAgentInvite, markAgentInvite } from './lib/agentInvite';
+import { markAgentInvite } from './lib/agentInvite';
 
 /**
  * Lobby Page - Matchmaking lobby container
@@ -39,6 +39,7 @@ const Lobby = () => {
   const [friendError, setFriendError] = useState(null);
   const [friendAttempt, setFriendAttempt] = useState(0);
   const [pendingAgentInvite, setPendingAgentInvite] = useState(false);
+  const pendingAgentSnapshotRef = useRef(null);
   const friendBaselineMsgRef = useRef(message);
   const preferredGameId = useMemo(() => {
     const requested = searchParams.get('game') || gameState?.gameId || 'ttt';
@@ -121,14 +122,11 @@ const Lobby = () => {
 
   useEffect(() => {
     if (!pendingAgentInvite || !roomId) return undefined;
+    if (roomId === pendingAgentSnapshotRef.current) return undefined;
     markAgentInvite(roomId);
-    try {
-      const text = buildAgentInvite({ gameId: preferredGameId, roomId });
-      navigator.clipboard?.writeText(text).catch(() => {});
-    } catch { /* ignore clipboard errors */ }
     setPendingAgentInvite(false);
     return undefined;
-  }, [pendingAgentInvite, roomId, preferredGameId]);
+  }, [pendingAgentInvite, roomId]);
 
   const handlePlayComputer = useCallback(() => {
     hasJoinedRef.current = false;
@@ -153,12 +151,13 @@ const Lobby = () => {
   const handlePlayAgent = useCallback(async () => {
     hasJoinedRef.current = true;
     setFriendError(null);
+    pendingAgentSnapshotRef.current = roomId;
     setPendingAgentInvite(true);
     friendBaselineMsgRef.current = message;
     setFriendAttempt((n) => n + 1);
     await leaveLobby();
     createRoom(preferredGameId);
-  }, [createRoom, leaveLobby, message, preferredGameId]);
+  }, [createRoom, leaveLobby, message, preferredGameId, roomId]);
 
   const glowClass = getGamePalette(preferredGameId).p1.glow;
 
