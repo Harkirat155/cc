@@ -20,6 +20,7 @@ jest.mock("../utils/socketManager", () => ({
   addListener: jest.fn(() => () => {}),
 }));
 
+import { waitForConnection } from "../utils/socketManager";
 import useSocketGame from "./useSocketGame";
 
 let game;
@@ -82,4 +83,29 @@ test('createRoom("connect4", { listPublicly: "yes" }) emits a payload with NO li
   );
   const payload = mockSocket.emit.mock.calls.find((c) => c[0] === "createRoom")?.[1];
   expect(payload).not.toHaveProperty("listPublicly");
+});
+
+test("createRoom calls opts.onCreated once with resp.roomId on success, not on error, not on connection failure", async () => {
+  await mount();
+  const onCreated = jest.fn();
+  mockSocket.emit.mockImplementation((ev, _p, ack) => ev === "createRoom" && ack({ roomId: "ROOM1", player: "X" }));
+  await act(async () => {
+    await game.createRoom("connect4", { onCreated });
+  });
+  expect(onCreated).toHaveBeenCalledTimes(1);
+  expect(onCreated).toHaveBeenCalledWith("ROOM1");
+
+  mockSocket.emit.mockReset();
+  mockSocket.emit.mockImplementation((ev, _p, ack) => ev === "createRoom" && ack({ error: "Nope" }));
+  await act(async () => {
+    await game.createRoom("connect4", { onCreated });
+  });
+  expect(onCreated).toHaveBeenCalledTimes(1);
+
+  mockSocket.emit.mockReset();
+  waitForConnection.mockRejectedValueOnce(new Error("down"));
+  await act(async () => {
+    await game.createRoom("connect4", { onCreated });
+  });
+  expect(onCreated).toHaveBeenCalledTimes(1);
 });

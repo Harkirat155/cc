@@ -291,6 +291,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
           return;
         }
         setRoomId(resp.roomId);
+        opts?.onCreated?.(resp.roomId);
         setPlayer(resp.player);
         setIsRoomCreator(true);
         setMessage(`Room ${resp.roomId} created. Waiting for opponent...`);

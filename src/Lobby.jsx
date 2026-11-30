@@ -6,6 +6,7 @@ import useOnline from './hooks/useOnline';
 import useOpponent from './hooks/useOpponent';
 import useSocketGame from './hooks/useSocketGame';
 import { tally } from './lib/tally';
+import { markAgentInvite } from './lib/agentInvite';
 import '@shared/games/index.js';
 import { get as getGameRules } from '@shared/games/registry.js';
 import { getGamePalette } from './components/games/palette';
@@ -135,6 +136,15 @@ const Lobby = () => {
     createRoom(preferredGameId, { listPublicly: true });
   }, [createRoom, leaveLobby, message, preferredGameId]);
 
+  const handlePlayAgent = useCallback(async () => {
+    hasJoinedRef.current = true;
+    setFriendError(null);
+    friendBaselineMsgRef.current = message;
+    setFriendAttempt((n) => n + 1);
+    await leaveLobby();
+    createRoom(preferredGameId, { onCreated: markAgentInvite });
+  }, [createRoom, leaveLobby, message, preferredGameId]);
+
   const glowClass = getGamePalette(preferredGameId).p1.glow;
 
   return (
@@ -161,6 +171,7 @@ const Lobby = () => {
           preferredGameId={preferredGameId}
           onComputer={handlePlayComputer}
           onFriend={handlePlayFriend}
+          onAgent={handlePlayAgent}
           online={online}
           friendError={friendError}
           ownRoomId={roomId}

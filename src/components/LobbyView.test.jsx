@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import LobbyView from "./LobbyView";
 import Lobby from "../Lobby";
+import { markAgentInvite } from "../lib/agentInvite";
 import { tally } from "../lib/tally";
 
 jest.mock("../lib/tally", () => ({ tally: jest.fn() }));
@@ -144,7 +145,7 @@ describe("LobbyView alone fallback", () => {
     const friendBtn = screen.getByRole("button", { name: "Play a friend" });
     expect(friendBtn.disabled).toBe(true);
     expect(friendBtn).toHaveAccessibleDescription("Needs a signal");
-    expect(screen.getByText("Needs a signal")).toHaveClass("text-foreground");
+    expect(screen.getAllByText("Needs a signal")[0]).toHaveClass("text-foreground");
     expect(screen.getByText("Play a friend")).toHaveClass("opacity-50");
     expect(screen.getByRole("button", { name: "Play the computer" }).disabled).toBe(false);
   });
@@ -155,6 +156,18 @@ describe("LobbyView alone fallback", () => {
     expect(screen.getByRole("alert").textContent).toBe("Could not make a room. Try again.");
     expect(screen.getByRole("button", { name: "Play the computer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Play a friend" })).toBeTruthy();
+  });
+
+  it("Invite an AI agent tallies lobby_agent once, never agent_invite, and calls onAgent", () => {
+    const onAgent = jest.fn();
+    render(viewEl({ onAgent }));
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    fireEvent.click(screen.getByRole("button", { name: "Invite an AI agent" }));
+    expect(onAgent).toHaveBeenCalledTimes(1);
+    expect(tally.mock.calls.filter((c) => c[1] === "lobby_agent")).toHaveLength(1);
+    expect(tally).toHaveBeenCalledWith("cc", "lobby_agent");
+    expect(tally.mock.calls.filter((c) => c[1] === "agent_invite")).toHaveLength(0);
   });
 });
 
@@ -508,5 +521,20 @@ describe("Lobby friend room is public (cc-room-reach)", () => {
     render(lobbyEl());
     act(() => { jest.advanceTimersByTime(10000); });
     expect(screen.getByText(/Find Match can join/)).toBeTruthy();
+  });
+
+  it("Invite an AI agent creates an unlisted room with markAgentInvite; Play a friend still lists publicly", async () => {
+    render(lobbyEl());
+    act(() => { jest.advanceTimersByTime(10000); });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Invite an AI agent" })); });
+    expect(mockHookState.createRoom).toHaveBeenCalledTimes(1);
+    expect(mockHookState.createRoom).toHaveBeenCalledWith("connect4", { onCreated: markAgentInvite });
+    const agentPayload = mockHookState.createRoom.mock.calls[0][1];
+    expect(agentPayload).not.toHaveProperty("listPublicly");
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Play a friend" })); });
+    expect(mockHookState.createRoom).toHaveBeenCalledWith("connect4", { listPublicly: true });
+    expect(tally.mock.calls.filter((c) => c[1] === "lobby_public")).toHaveLength(1);
   });
 });
