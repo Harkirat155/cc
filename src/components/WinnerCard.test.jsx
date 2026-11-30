@@ -3,7 +3,7 @@
  */
 import React from "react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import WinnerCard from "./WinnerCard";
 
 window.matchMedia = jest.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
@@ -234,4 +234,95 @@ it("level door works offline", () => {
   expect(onLevel).toHaveBeenCalledTimes(1);
   expect(onLevel).toHaveBeenCalledWith("medium");
   expect(beacons()).toEqual(["end_harder"]);
+});
+
+describe("Share win", () => {
+  let prevBaseUrl;
+  const TEXT = "Tic-Tac-Toe — I beat the computer on Easy. Play: https://harkirat155.github.io/cc/";
+
+  beforeEach(() => {
+    prevBaseUrl = globalThis.process.env.BASE_URL;
+    globalThis.process.env.BASE_URL = "/cc/";
+  });
+
+  afterEach(() => {
+    if (prevBaseUrl === undefined) {
+      delete globalThis.process.env.BASE_URL;
+    } else {
+      globalThis.process.env.BASE_URL = prevBaseUrl;
+    }
+    delete navigator.share;
+    delete navigator.clipboard;
+  });
+
+  it("shows Share win on a human win over the computer", () => {
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    expect(screen.getByRole("button", { name: "Share win" })).toBeTruthy();
+  });
+
+  it("hides Share win on a draw", () => {
+    show({ winner: "draw", winnerSlot: "draw", opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    expect(screen.queryByRole("button", { name: "Share win" })).toBeNull();
+  });
+
+  it("hides Share win on a loss", () => {
+    show({ winner: "O", winnerSlot: 1, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    expect(screen.queryByRole("button", { name: "Share win" })).toBeNull();
+  });
+
+  it("hides Share win on a two-human game", () => {
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "human", level: "easy", humanSlot: 0 } });
+    expect(screen.queryByRole("button", { name: "Share win" })).toBeNull();
+  });
+
+  it("hides Share win on an online game", () => {
+    show({ winner: "X", winnerSlot: 0, isMultiplayer: true, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    expect(screen.queryByRole("button", { name: "Share win" })).toBeNull();
+  });
+
+  it("shares the exact text with the link via navigator.share", async () => {
+    navigator.share = jest.fn().mockResolvedValue();
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share win" }));
+    });
+    await waitFor(() => expect(navigator.share).toHaveBeenCalledTimes(1));
+    expect(navigator.share).toHaveBeenCalledWith({ text: TEXT });
+    expect(Object.keys(navigator.share.mock.calls[0][0])).toEqual(["text"]);
+    expect(navigator.share.mock.calls[0][0]).not.toHaveProperty("url");
+  });
+
+  it("tallies computer_share once per press", async () => {
+    navigator.share = jest.fn().mockResolvedValue();
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share win" }));
+    });
+    await waitFor(() => expect(beacons()).toEqual(["computer_share"]));
+  });
+
+  it("falls back to clipboard and shows Copied", async () => {
+    delete navigator.share;
+    const writeText = jest.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share win" }));
+    });
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(TEXT));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy());
+  });
+
+  it("works offline via clipboard", async () => {
+    setOnLine(false);
+    delete navigator.share;
+    const writeText = jest.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    show({ winner: "X", winnerSlot: 0, opponent: { mode: "computer", level: "easy", humanSlot: 0 } });
+    expect(screen.getByRole("button", { name: "Share win" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Share win" }));
+    });
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(TEXT));
+  });
 });
