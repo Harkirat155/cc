@@ -202,6 +202,23 @@ export default function useGameHistory(initialBoardFactory) {
   }, [moveHistory.length]);
 
   /**
+   * Drop the last two entries (human move plus bot reply).
+   */
+  const truncateLastTwo = useCallback(() => {
+    setMoveHistory((prev) => {
+      if (prev.length < 3) return prev;
+      const next = prev.slice(0, -2);
+      moveSequenceRef.current = moveSequenceRef.current.slice(
+        0,
+        Math.max(0, moveSequenceRef.current.length - 2)
+      );
+      lastBoardRef.current = next[next.length - 1].squares.slice();
+      setViewIndex(next.length - 1);
+      return next;
+    });
+  }, []);
+
+  /**
    * Get the displayed board based on current view index
    */
   const getDisplayedBoard = useCallback(() => {
@@ -238,6 +255,7 @@ export default function useGameHistory(initialBoardFactory) {
     resetHistory,
     jumpTo,
     resumeLatest,
+    truncateLastTwo,
 
     // Utilities
     getLastBoard,
