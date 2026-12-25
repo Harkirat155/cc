@@ -72,6 +72,28 @@ afterEach(() => {
 });
 
 describe("useSocketGame.takeBack", () => {
+  test("switching game before the first move: undo stays in the new game", async () => {
+    const snap = await mount({ botSlot: 1, botLevel: "easy" });
+    await act(async () => { snap().switchGame("connect4"); });
+    const fresh = snap().gameState.board.slice();
+    expect(fresh.length).toBeGreaterThan(9);
+    await humanMove(snap, fresh.length - 1);
+    await advanceBot();
+    expect(snap().canTakeBack).toBe(true);
+    await act(async () => { snap().takeBack(); });
+    expect(snap().gameState.board).toEqual(fresh);
+    expect(snap().history).toHaveLength(1);
+  });
+
+  test("going second instead, before the first move: the computer's opening move cannot be undone", async () => {
+    const opts = { botSlot: 1, botLevel: "easy" };
+    const snap = await mount(opts);
+    await act(async () => { opts.botSlot = 0; snap().resetGame(); });
+    await advanceBot();
+    expect(snap().history).toHaveLength(2);
+    expect(snap().canTakeBack).toBe(false);
+  });
+
   test("undo restores round", async () => {
     const snap = await mount({ botSlot: 1, botLevel: "medium" });
     expect(snap().canTakeBack).toBe(false);

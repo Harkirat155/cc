@@ -167,6 +167,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
 
   const isMultiplayer = !!roomId;
 
+  // On the list itself, not its length: a new game started before the first move has the same length.
   useEffect(() => {
     if (moveHistory.length === 1) {
       if (undoStackRef.current.length > 0) {
@@ -174,7 +175,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
         setUndoVersion((v) => v + 1);
       }
     }
-  }, [moveHistory.length]);
+  }, [moveHistory]);
 
   useEffect(() => {
     if (roomId || botSlot === null || gameState.winner || !gameState.__internal) return;
@@ -183,7 +184,7 @@ export default function useSocketGame({ botSlot = null, botLevel = "medium" } = 
     if (top && top.historyLength === moveHistory.length) return;
     undoStackRef.current.push({ internal: gameState.__internal, historyLength: moveHistory.length });
     setUndoVersion((v) => v + 1);
-  }, [gameState, moveHistory.length, botSlot, roomId]);
+  }, [gameState, moveHistory, botSlot, roomId]);
 
   // Register socket event handlers (using extracted handler creators - Dependency Inversion)
   const registerHandlers = useCallback((socket) => {
