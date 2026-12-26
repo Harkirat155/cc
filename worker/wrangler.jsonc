@@ -11,6 +11,8 @@
       { "name": "LOBBY", "class_name": "Lobby" }
     ]
   },
+  // Errors only: no line per request, and no query strings, so stored logs hold no visitor's traffic.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
   // No cron trigger: the account's 5 free ones are taken (code 10072). The weekly cup is drawn lazily (Lobby.ensureCup).
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }]
 }
